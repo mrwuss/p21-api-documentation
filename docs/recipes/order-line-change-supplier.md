@@ -68,7 +68,7 @@ PO_COST = ""                              # e.g. "8" -- the replacement line's P
 # ---------------------------------------------------------------------------
 
 BLOCKED = 3  # ResultStatus: a prompt is waiting for an answer
-LINE_COLUMNS = ("order_no,line_no,disposition,supplier_id,qty_ordered,qty_canceled,qty_allocated,"
+LINE_COLUMNS = ("order_no,line_no,inv_mast_uid,disposition,supplier_id,qty_ordered,qty_canceled,qty_allocated,"
                 "qty_on_pick_tickets,qty_invoiced,complete")
 
 
@@ -261,8 +261,12 @@ def main() -> None:
             found = [i for i, r in enumerate(grid) if int(float(r.get("user_line_no") or 0)) == int(line_no)]
             if not found:
                 sys.exit(f"Line {line_no} is not in the items grid")
-            session.row(window, "items", found[0] + 1)
             item_id = str(grid[found[0]]["oe_order_item_id"]).strip()
+            # The checks above read oe_line by line_no; make sure this grid row is that line.
+            checked = odata(client, "inv_mast", f"inv_mast_uid eq {int(float(old['inv_mast_uid']))}", "item_id")
+            if not checked or str(checked[0]["item_id"]).strip() != item_id:
+                sys.exit(f"Grid line {line_no} holds {item_id}, which is not the item on oe_line {line_no}")
+            session.row(window, "items", found[0] + 1)
             quantity, price = whole(grid[found[0]]["unit_quantity"]), whole(grid[found[0]]["unit_price"])
 
             # 1. Cancel the line: disposition C on the grid (extd_info.canceled_qty is disabled).
@@ -351,7 +355,7 @@ string poCost = "";                                  // e.g. "8" -- the replacem
 // ---------------------------------------------------------------------------
 
 const int Blocked = 3;                               // ResultStatus: a prompt is waiting
-const string LineColumns = "order_no,line_no,disposition,supplier_id,qty_ordered,qty_canceled,qty_allocated,qty_on_pick_tickets,qty_invoiced,complete";
+const string LineColumns = "order_no,line_no,inv_mast_uid,disposition,supplier_id,qty_ordered,qty_canceled,qty_allocated,qty_on_pick_tickets,qty_invoiced,complete";
 
 var rest = new List<string>();
 for (var i = 0; i < args.Length; i++)
@@ -403,8 +407,12 @@ try
     var grid = await RowsAsync(window, "items");
     var found = grid.FindIndex(r => int.TryParse(Cell(r, "user_line_no").Split('.')[0], out var n) && n == int.Parse(lineNo));
     if (found < 0) { Console.WriteLine($"Line {lineNo} is not in the items grid"); return; }
-    await CallAsync(HttpMethod.Put, "/v2/row", "select row", new { WindowId = window, DatawindowName = "items", Row = found + 1 });
     var itemId = Cell(grid[found], "oe_order_item_id").Trim();
+    // The checks above read oe_line by line_no; make sure this grid row is that line.
+    var checkedItem = await ODataAsync("inv_mast", $"inv_mast_uid eq {(long)Num(old, "inv_mast_uid")}", "item_id");
+    if (checkedItem.Count == 0 || (checkedItem[0].GetProperty("item_id").GetString() ?? "").Trim() != itemId)
+    { Console.WriteLine($"Grid line {lineNo} holds {itemId}, which is not the item on oe_line {lineNo}"); return; }
+    await CallAsync(HttpMethod.Put, "/v2/row", "select row", new { WindowId = window, DatawindowName = "items", Row = found + 1 });
     var quantity = Whole(Cell(grid[found], "unit_quantity"));
     var price = Whole(Cell(grid[found], "unit_price"));
 
@@ -612,6 +620,8 @@ The same flow against your `.env`, dry run by default: [`order_line_change_suppl
 - **A cancelled line stays on the order.** It keeps its line number and its row in the `items` grid with `disposition` `C`; `oe_line.cancel_flag` and `delete_flag` stay `N`. Filter on `disposition` or `complete`, not on `cancel_flag`, to leave cancelled lines out.
 - **The same item twice is accepted.** Adding the item again while its earlier line was open, or being cancelled in the same save, raised no duplicate-item prompt.
 - **No PO is created.** The saves left no `oe_line_po` row for the order. To create the PO for a direct-ship line, see [order-line-to-direct-ship](order-line-to-direct-ship.md).
+- **A dry run still stamps the order.** A run without `--execute` left every column of `oe_hdr` and of the order's `oe_line` rows as it was, except `date_last_modified` on the header and on the line that was edited in the window; the unsaved new line left no row. A sync keyed on `date_last_modified` picks the order up.
+- **The grid's line number is `user_line_no`; the read-back uses `oe_line.line_no`.** They were the same number on the order in the runs. The example compares the grid row's item with the item on the `oe_line` it checked and stops when they differ.
 - **Not tested:** an allocated line (allocated stock [disables `disposition`](../04-Interactive-API.md#changing-a-saved-line-to-direct-ship)), a line on a pick ticket or an invoice, a line linked to a PO or a transfer, an approved order, and a supplier that is not on the item. The order in the runs was unapproved.
 
 ## Verify

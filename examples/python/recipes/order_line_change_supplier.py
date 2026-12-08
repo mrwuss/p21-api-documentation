@@ -49,7 +49,7 @@ import warnings
 warnings.filterwarnings("ignore")
 
 LINE_COLUMNS = (
-    "order_no,line_no,disposition,supplier_id,qty_ordered,qty_canceled,"
+    "order_no,line_no,inv_mast_uid,disposition,supplier_id,qty_ordered,qty_canceled,"
     "qty_allocated,qty_on_pick_tickets,qty_invoiced,complete"
 )
 
@@ -214,8 +214,20 @@ Re-run with --execute to save the change.""")
             ]
             if not found:
                 raise SystemExit(f"Line {line_no} is not in the items grid")
-            s.select_row(window, "items", found[0] + 1)
             item_id = str(grid[found[0]]["oe_order_item_id"]).strip()
+            # The checks above read oe_line by line_no; make sure this grid row is that line.
+            checked = odata(
+                http,
+                config.base_url,
+                "inv_mast",
+                f"inv_mast_uid eq {int(float(old['inv_mast_uid']))}",
+                "item_id",
+            )
+            if not checked or str(checked[0]["item_id"]).strip() != item_id:
+                raise SystemExit(
+                    f"Grid line {line_no} holds {item_id}, which is not the item on oe_line {line_no}"
+                )
+            s.select_row(window, "items", found[0] + 1)
             quantity = whole(grid[found[0]]["unit_quantity"])
             price = whole(grid[found[0]]["unit_price"])
 
