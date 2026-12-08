@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group">
-            <summary>Recipes <span class="nav-count">29</span></summary>
+            <summary>Recipes <span class="nav-count">30</span></summary>
             <ul class="nav-pages">
             <li><a href="recipes/README.html">Recipes Overview</a></li>
             <li><a href="recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -635,6 +635,7 @@
             <li><a href="recipes/item-document-links.html">Attach a Document to an Item, Assembly or Kit (Document Links)</a></li>
             <li><a href="recipes/link-production-order.html">Link an Existing Production Order to a Sales-Order Line</a></li>
             <li><a href="recipes/new-assembled-part.html">New Assembled Part: Item → Job Contract → Production Order</a></li>
+            <li><a href="recipes/order-line-change-supplier.html">Change a Saved Order Line's Supplier (Cancel and Re-Add)</a></li>
             <li><a href="recipes/order-line-to-direct-ship.html">Change a Saved Order Line to Direct Ship</a></li>
             <li><a href="recipes/order-with-assembly.html">Order with an Assembly Line</a></li>
             <li><a href="recipes/production-order-runbook.html">Production Order Runbook — Create to Invoice</a></li>
@@ -735,6 +736,7 @@
 <li><a href="#the-flow">The flow</a></li>
 <li><a href="#related-dead-ends">Related dead ends</a></li>
 <li><a href="#changing-a-saved-line-to-direct-ship">Changing a saved line to direct ship</a></li>
+<li><a href="#order-line-supplier-and-cancelling-a-line">Order line supplier and cancelling a line</a></li>
 <li><a href="#verified-run">Verified run</a></li>
 </ul>
 </li>
@@ -5006,6 +5008,150 @@ The API returns Status as an integer. String values (<code>"Success"</code>, <co
 <p><strong>Credit:</strong> <em>@mrwuss</em> — verified on play 26.1.5950.0, 2026-10-17.</p>
 <p><strong>The service-account A/B, re-read.</strong> An earlier A/B found a CSR login could set <code>disposition</code> and a service account could not. On 2026-10-17 the same kind of consumer-key service account set <code>D</code> on saved, unallocated lines through both surfaces, and on an allocated line once the allocation was released; the password login was refused on an allocated line until it released the allocation. On this tenant, allocation was the gate in every run, not the user. If you see <code>Column is disabled: disposition</code>, read <code>oe_line.qty_allocated</code> before you suspect roles.</p>
 </blockquote>
+<h3 id="order-line-supplier-and-cancelling-a-line">Order line supplier and cancelling a line</h3>
+<p>The supplier of a sales order line is <code>supplier_id_by_item</code> on the Extended Info form (<code>TP_EXTDINFO</code> / <code>extd_info</code>), stored as <code>oe_line.supplier_id</code>. The <code>TP_ITEMS</code> / <code>items</code> grid has no supplier column; the form shows the grid's active row. Whether the field can be changed depends on the line's <code>disposition</code>. Verified on a test tenant, 26.1.6004.0 (December 2026), with a password login, on one unapproved order and lines that held no allocation; every save was read back from <code>oe_line</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Line state</th>
+<th>Change</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>New line, not yet saved, <code>disposition</code> <code>B</code></td>
+<td><code>supplier_id_by_item</code></td>
+<td>HTTP 400 <code>Column is disabled: supplier_id_by_item</code></td>
+</tr>
+<tr>
+<td>Saved, <code>disposition</code> <code>B</code></td>
+<td><code>supplier_id_by_item</code></td>
+<td>HTTP 400 <code>Column is disabled: supplier_id_by_item</code></td>
+</tr>
+<tr>
+<td>Saved <code>B</code> line, after <code>disposition</code> = <code>S</code> on the grid</td>
+<td><code>supplier_id_by_item</code></td>
+<td><strong><code>Status: 1</code></strong>; saved with <code>disposition</code> <code>S</code> and the new <code>supplier_id</code></td>
+</tr>
+<tr>
+<td>Saved <code>S</code> line, after <code>disposition</code> = <code>D</code> on the grid</td>
+<td><code>supplier_id_by_item</code></td>
+<td><strong><code>Status: 1</code></strong>; saved with <code>disposition</code> <code>D</code> and the new <code>supplier_id</code></td>
+</tr>
+<tr>
+<td>New line, after <code>disposition</code> = <code>S</code> or <code>D</code> on the grid</td>
+<td><code>supplier_id_by_item</code></td>
+<td><strong><code>Status: 1</code></strong>; saved with that <code>disposition</code> and <code>supplier_id</code></td>
+</tr>
+<tr>
+<td>Open line (<code>B</code> or <code>S</code>)</td>
+<td><code>canceled_qty</code> on <code>extd_info</code></td>
+<td>HTTP 400 <code>Column is disabled: canceled_qty</code></td>
+</tr>
+<tr>
+<td>Open line (<code>B</code>, <code>S</code> or <code>D</code>)</td>
+<td><code>disposition</code> = <code>C</code> on the grid</td>
+<td><strong><code>Status: 1</code></strong>; saved with <code>disposition</code> <code>C</code>, <code>qty_canceled</code> = <code>qty_ordered</code>, <code>complete</code> <code>Y</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Set the disposition first.</strong> A backorder (<code>B</code>) line keeps the supplier P21 gave it. <code>S</code> (special order) and <code>D</code> (direct ship) lines accept another one. The runs sent the code values <code>S</code>, <code>D</code> and <code>C</code>.</li>
+<li><strong>A new line starts with the item's primary supplier at its source location</strong> (the <code>inventory_supplier_x_loc</code> row with <code>primary_supplier</code> <code>Y</code>). In the runs the source location was also the order's sales location, the line had no stock to allocate, and it started as <code>B</code>.</li>
+<li><strong><code>disposition</code> <code>C</code> cancels the line; <code>canceled_qty</code> cannot.</strong> In the window the change to <code>C</code> fills <code>extd_info.canceled_qty</code> with the line quantity and puts <code>supplier_id_by_item</code> back to the primary supplier, so a line saved as <code>S</code> or <code>D</code> with another supplier shows the primary supplier in <code>oe_line.supplier_id</code> once it is cancelled. <code>oe_line.cancel_flag</code> and <code>delete_flag</code> stay <code>N</code>. The cancelled line keeps its row in the <code>items</code> grid, with <code>disposition</code> <code>C</code>.</li>
+<li><strong>One save can cancel a line and add its replacement.</strong> This is the way to re-source a line and keep the old one on the order as cancelled. The steps are below.</li>
+<li><strong>A new grid row is not in <code>GET /v2/data</code> before the save.</strong> After <code>POST /v2/row</code> the <code>items</code> datawindow returned only the saved rows, with <code>ActiveRow</code> one past the last of them. Read the new line from <code>extd_info</code>, which carries <code>oe_order_item_id</code>, <code>disposition</code>, <code>unit_quantity</code> and the supplier.</li>
+<li><strong>The PO cost prompt.</strong> Each save that added a line (<code>B</code>, <code>S</code> or <code>D</code>) or changed a saved line to <code>S</code> or <code>D</code>, with no <code>po_cost</code> on that line, returned <code>Status: 3</code> with a <code>w_message</code>: <em>"The order line does not have a PO Cost specified. Proceed with accepting the order line item?"</em> <code>cb_1</code> (Yes) saved it. With <code>po_cost</code> set on the new line the save returned <code>Status: 1</code>, and so did a save that only cancelled a line. Every line in the runs had a unit price of 0.</li>
+</ul>
+<p>Cancel a line and add its replacement in one save:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Call</th>
+<th>Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>POST {ui}/api/ui/interactive/sessions</code></td>
+<td><code>{"ResponseWindowHandlingEnabled": true}</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>POST {ui}/api/ui/interactive/v2/window</code></td>
+<td><code>{"ServiceName": "Order"}</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>PUT {ui}/api/ui/interactive/v2/change</code></td>
+<td><code>quote</code> = <code>OFF</code>, then <code>order_no</code> = <code>1001234</code> on <code>TABPAGE_1</code> / <code>order</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>PUT {ui}/api/ui/interactive/v2/tab</code></td>
+<td><code>{"WindowId": "{windowId}", "PageName": "TP_ITEMS"}</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>GET {ui}/api/ui/interactive/v2/data?id={windowId}</code></td>
+<td>find the row in <code>items</code> by <code>user_line_no</code> (<code>"001"</code>); cancelled lines are still rows</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>PUT {ui}/api/ui/interactive/v2/row</code></td>
+<td><code>{"WindowId": "{windowId}", "DatawindowName": "items", "Row": n}</code> (1-based)</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>PUT {ui}/api/ui/interactive/v2/change</code></td>
+<td><code>disposition</code> = <code>C</code> on <code>TP_ITEMS</code> / <code>items</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>POST {ui}/api/ui/interactive/v2/row</code></td>
+<td><code>{"WindowId": "{windowId}", "DatawindowName": "items"}</code> (the new line)</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>PUT {ui}/api/ui/interactive/v2/change</code></td>
+<td><code>oe_order_item_id</code>, <code>unit_quantity</code>, <code>unit_price</code>, then <code>disposition</code> = <code>S</code> (or <code>D</code>), and optionally <code>po_cost</code>, on <code>TP_ITEMS</code> / <code>items</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>PUT {ui}/api/ui/interactive/v2/tab</code></td>
+<td><code>{"WindowId": "{windowId}", "PageName": "TP_EXTDINFO"}</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>PUT {ui}/api/ui/interactive/v2/change</code></td>
+<td><code>supplier_id_by_item</code> = <code>10051</code> on <code>TP_EXTDINFO</code> / <code>extd_info</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>PUT .../v2/tab</code> <code>TP_ITEMS</code>, then <code>PUT {ui}/api/ui/interactive/v2/data</code></td>
+<td><code>"{windowId}"</code> (save)</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>DELETE</code> the window and the session</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>Result, read back from the tables after a run that cancelled line 1 and added line 2 as a special order with <code>po_cost</code> <code>8</code>:</p>
+<ul>
+<li><code>oe_line</code> line 1: <code>disposition = 'C'</code>, <code>qty_canceled = 1</code> of <code>qty_ordered = 1</code>, <code>complete = 'Y'</code>, <code>cancel_flag = 'N'</code>, <code>supplier_id = 10050</code> (the primary supplier).</li>
+<li><code>oe_line</code> line 2: <code>disposition = 'S'</code>, <code>supplier_id = 10051</code>, <code>po_cost = 8</code>, <code>complete = 'N'</code>.</li>
+<li><code>oe_line_po</code>: no row for the order. The save creates no PO.</li>
+</ul>
+<p>Not tested: a line that holds allocated stock (which <a href="#changing-a-saved-line-to-direct-ship">disables <code>disposition</code></a>), a line on a pick ticket or an invoice, a line linked to a PO or a transfer, an approved order, a supplier that is not one of the item's suppliers, and the Transaction API.</p>
+<p>Complete Python and C# programs: <a href="recipes/order-line-change-supplier.html">order-line-change-supplier</a>. Repo script, dry run by default: <a href="https://github.com/mrwuss/p21-api-documentation/blob/master/examples/python/recipes/order_line_change_supplier.py"><code>order_line_change_supplier.py</code></a>.</p>
+<blockquote>
+<p><strong>Credit:</strong> <em>@mrwuss</em> — found and verified on a test tenant, 26.1.6004.0, December 2026 (<a href="https://github.com/mrwuss/p21-api-documentation/issues/323">#323</a>).</p>
+</blockquote>
 <h3 id="verified-run">Verified run</h3>
 <p>Driven end-to-end on a 26.1 play tenant (August 2026):</p>
 <ol>
@@ -8840,6 +8986,7 @@ Row 5 selected → Detail shows row 4 (1 behind)
 <li><a href="#the-flow">The flow</a></li>
 <li><a href="#related-dead-ends">Related dead ends</a></li>
 <li><a href="#changing-a-saved-line-to-direct-ship">Changing a saved line to direct ship</a></li>
+<li><a href="#order-line-supplier-and-cancelling-a-line">Order line supplier and cancelling a line</a></li>
 <li><a href="#verified-run">Verified run</a></li>
 </ul>
 </li>

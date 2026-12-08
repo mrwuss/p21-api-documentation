@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group">
-            <summary>Recipes <span class="nav-count">29</span></summary>
+            <summary>Recipes <span class="nav-count">30</span></summary>
             <ul class="nav-pages">
             <li><a href="recipes/README.html">Recipes Overview</a></li>
             <li><a href="recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -635,6 +635,7 @@
             <li><a href="recipes/item-document-links.html">Attach a Document to an Item, Assembly or Kit (Document Links)</a></li>
             <li><a href="recipes/link-production-order.html">Link an Existing Production Order to a Sales-Order Line</a></li>
             <li><a href="recipes/new-assembled-part.html">New Assembled Part: Item → Job Contract → Production Order</a></li>
+            <li><a href="recipes/order-line-change-supplier.html">Change a Saved Order Line's Supplier (Cancel and Re-Add)</a></li>
             <li><a href="recipes/order-line-to-direct-ship.html">Change a Saved Order Line to Direct Ship</a></li>
             <li><a href="recipes/order-with-assembly.html">Order with an Assembly Line</a></li>
             <li><a href="recipes/production-order-runbook.html">Production Order Runbook — Create to Invoice</a></li>
@@ -661,6 +662,7 @@
         <div class="toc">
 <ul>
 <li><a href="#p21-breaking-change-alerts">⚠ P21 Breaking-Change Alerts</a></li>
+<li><a href="#2026-12-08">2026-12-08</a></li>
 <li><a href="#2026-11-24">2026-11-24</a></li>
 <li><a href="#2026-11-18-v1312">2026-11-18 — v1.31.2</a></li>
 <li><a href="#2026-11-18-v1311">2026-11-18 — v1.31.1</a></li>
@@ -775,6 +777,10 @@
 </ul>
 </blockquote>
 <hr />
+<h2 id="2026-12-08">2026-12-08</h2>
+<ul>
+<li><strong>docs:</strong> <strong><a href="04-Interactive-API.html#order-line-supplier-and-cancelling-a-line">Order line supplier and cancelling a line</a></strong>, verified on a test tenant, 26.1.6004.0: a sales order line's supplier is <code>TP_EXTDINFO.extd_info.supplier_id_by_item</code> (<code>oe_line.supplier_id</code>), and the <code>items</code> grid has no supplier column. On a backorder (<code>B</code>) line, new or saved, a change returns <code>Column is disabled: supplier_id_by_item</code>; after <code>disposition</code> <code>S</code> or <code>D</code> on the grid it is accepted and saves. <code>extd_info.canceled_qty</code> is disabled on an open line; <code>disposition</code> <code>C</code> on the grid cancels the line (<code>qty_canceled</code> = <code>qty_ordered</code>, <code>complete</code> <code>Y</code>) and puts its supplier back to the item's primary supplier. One save can cancel a line and add its replacement; the new grid row is not in <code>GET /v2/data</code> before the save; a new line starts with the item's primary supplier at its source location; a new line with no <code>po_cost</code> raises the PO cost prompt at the save. New recipe <a href="recipes/order-line-change-supplier.html">order-line-change-supplier</a> with Python and C# programs (both run) and the repo script <a href="https://github.com/mrwuss/p21-api-documentation/blob/master/examples/python/recipes/order_line_change_supplier.py"><code>order_line_change_supplier.py</code></a> (run). Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/323">#323</a>. — <em>@mrwuss</em></li>
+</ul>
 <h2 id="2026-11-24">2026-11-24</h2>
 <ul>
 <li><strong>docs:</strong> <strong><a href="04-Interactive-API.html#moving-part-of-a-link-off-a-component">Moving part of a link off a component</a></strong>, verified on a test tenant, 26.1.6004.0: a production order component refuses any <code>qty_per_assembly</code> edit while any PO link is live on it, even 3 of 4 linked and a new quantity that still covers allocated plus linked. Moving part of a link and lowering the component is three saves: on the PO's Backorders tab unlink the component and link the sales order line, lower the component, then link the rest back (the <code>prod_ord_line_po</code> row goes to <code>700</code> keeping its quantity, then back to <code>702</code>). A PO save whose rows add up to more than the PO line's quantity fails with <em>"The sum of the linked backorders is greater than the purchase quantity."</em>, so set the decrease first; an approved order on credit hold is not on the Backorders tab. New Python program <a href="https://github.com/mrwuss/p21-api-documentation/blob/master/examples/python/interactive/07_po_link_partial_move.py"><code>07_po_link_partial_move.py</code></a> (run). Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/317">#317</a>. — <em>@mrwuss</em></li>
@@ -1822,6 +1828,7 @@
             <div class="toc">
 <ul>
 <li><a href="#p21-breaking-change-alerts">⚠ P21 Breaking-Change Alerts</a></li>
+<li><a href="#2026-12-08">2026-12-08</a></li>
 <li><a href="#2026-11-24">2026-11-24</a></li>
 <li><a href="#2026-11-18-v1312">2026-11-18 — v1.31.2</a></li>
 <li><a href="#2026-11-18-v1311">2026-11-18 — v1.31.1</a></li>

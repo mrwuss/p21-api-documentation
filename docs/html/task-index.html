@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group">
-            <summary>Recipes <span class="nav-count">29</span></summary>
+            <summary>Recipes <span class="nav-count">30</span></summary>
             <ul class="nav-pages">
             <li><a href="recipes/README.html">Recipes Overview</a></li>
             <li><a href="recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -635,6 +635,7 @@
             <li><a href="recipes/item-document-links.html">Attach a Document to an Item, Assembly or Kit (Document Links)</a></li>
             <li><a href="recipes/link-production-order.html">Link an Existing Production Order to a Sales-Order Line</a></li>
             <li><a href="recipes/new-assembled-part.html">New Assembled Part: Item → Job Contract → Production Order</a></li>
+            <li><a href="recipes/order-line-change-supplier.html">Change a Saved Order Line's Supplier (Cancel and Re-Add)</a></li>
             <li><a href="recipes/order-line-to-direct-ship.html">Change a Saved Order Line to Direct Ship</a></li>
             <li><a href="recipes/order-with-assembly.html">Order with an Assembly Line</a></li>
             <li><a href="recipes/production-order-runbook.html">Production Order Runbook — Create to Invoice</a></li>
@@ -1055,6 +1056,10 @@
 <td><a href="recipes/order-line-to-direct-ship.html">recipe: order-line-to-direct-ship</a> · <a href="04-Interactive-API.html#changing-a-saved-line-to-direct-ship">04 § Changing a saved line to direct ship</a> — the gate is <strong>allocated stock</strong>, not the saved state: set <code>TP_EXTDINFO.extd_info.allocated_qty = 0</code>, then <code>disposition = D</code>; <code>/transaction</code> also needs <code>po_cost</code></td>
 </tr>
 <tr>
+<td><strong>Change an order line's supplier</strong> · <code>Column is disabled: supplier_id_by_item</code> · <strong>cancel one order line</strong> (<code>canceled_qty</code> is disabled)</td>
+<td><a href="04-Interactive-API.html#order-line-supplier-and-cancelling-a-line">04 § Order line supplier and cancelling a line</a> — the supplier is <code>TP_EXTDINFO.extd_info.supplier_id_by_item</code>, locked on a backorder (<code>B</code>) line and open on <code>S</code> and <code>D</code> lines; <code>disposition = C</code> on the <code>items</code> grid cancels a line</td>
+</tr>
+<tr>
 <td>Confirm a <strong>direct ship</strong> (<code>DirectShipConfirmation</code>)</td>
 <td><a href="04-Interactive-API.html#the-interactive-path-works">04 § The Interactive path works</a> (runnable: <a href="https://github.com/mrwuss/p21-api-documentation/blob/master/examples/python/recipes/direct_ship_confirmation.py"><code>direct_ship_confirmation.py</code></a>) · <a href="04-Interactive-API.html#the-transaction-api-path-works-on-26159500">04 § The Transaction API path works on 26.1.5950.0</a> — one POST keyed by <code>po_no</code> · <a href="04-Interactive-API.html#directshipconfirmation-writes-its-ship-date-down-onto-every-line">04 § DirectShipConfirmation writes its ship date down</a> — overwrites <code>supplier_ship_date</code> on every line; checkboxes take <code>ON</code>/<code>OFF</code></td>
 </tr>
@@ -1450,6 +1455,11 @@
 <td><strong>Modify an existing sales order</strong> (edit a line in place, add a line)</td>
 <td><a href="recipes/update-order-lines.html">update-order-lines</a></td>
 <td><a href="03-Transaction-API.html#design-for-updates-assign-your-own-line-handles">03 § Design for updates: line handles</a></td>
+</tr>
+<tr>
+<td><strong>Re-source a saved order line to another supplier</strong> (cancel the line and re-add it as <code>S</code> or <code>D</code> with the supplier, one save)</td>
+<td><a href="recipes/order-line-change-supplier.html">order-line-change-supplier</a></td>
+<td><a href="04-Interactive-API.html#order-line-supplier-and-cancelling-a-line">04 § Order line supplier and cancelling a line</a> · runnable: <a href="https://github.com/mrwuss/p21-api-documentation/blob/master/examples/python/recipes/order_line_change_supplier.py"><code>order_line_change_supplier.py</code></a></td>
 </tr>
 <tr>
 <td><strong>Item Defaults per location</strong> (required before location-appends on fresh locations)</td>
