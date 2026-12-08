@@ -3721,6 +3721,57 @@ POST {ui}/api/v2/transaction
 
 > **The service-account A/B, re-read.** An earlier A/B found a CSR login could set `disposition` and a service account could not. On 2026-10-17 the same kind of consumer-key service account set `D` on saved, unallocated lines through both surfaces, and on an allocated line once the allocation was released; the password login was refused on an allocated line until it released the allocation. On this tenant, allocation was the gate in every run, not the user. If you see `Column is disabled: disposition`, read `oe_line.qty_allocated` before you suspect roles.
 
+### Order line supplier and cancelling a line
+
+The supplier of a sales order line is `supplier_id_by_item` on the Extended Info form (`TP_EXTDINFO` / `extd_info`), stored as `oe_line.supplier_id`. The `TP_ITEMS` / `items` grid has no supplier column; the form shows the grid's active row. Whether the field can be changed depends on the line's `disposition`. Verified on a test tenant, 26.1.6004.0 (December 2026), with a password login, on one unapproved order and lines that held no allocation; every save was read back from `oe_line`:
+
+| Line state | Change | Result |
+|---|---|---|
+| New line, not yet saved, `disposition` `B` | `supplier_id_by_item` | HTTP 400 `Column is disabled: supplier_id_by_item` |
+| Saved, `disposition` `B` | `supplier_id_by_item` | HTTP 400 `Column is disabled: supplier_id_by_item` |
+| Saved `B` line, after `disposition` = `S` on the grid | `supplier_id_by_item` | **`Status: 1`**; saved with `disposition` `S` and the new `supplier_id` |
+| Saved `S` line, after `disposition` = `D` on the grid | `supplier_id_by_item` | **`Status: 1`**; saved with `disposition` `D` and the new `supplier_id` |
+| New line, after `disposition` = `S` or `D` on the grid | `supplier_id_by_item` | **`Status: 1`**; saved with that `disposition` and `supplier_id` |
+| Open line (`B` or `S`) | `canceled_qty` on `extd_info` | HTTP 400 `Column is disabled: canceled_qty` |
+| Open line (`B`, `S` or `D`) | `disposition` = `C` on the grid | **`Status: 1`**; saved with `disposition` `C`, `qty_canceled` = `qty_ordered`, `complete` `Y` |
+
+- **Set the disposition first.** A backorder (`B`) line keeps the supplier P21 gave it. `S` (special order) and `D` (direct ship) lines accept another one. The runs sent the code values `S`, `D` and `C`.
+- **A new line starts with the item's primary supplier at its source location** (the `inventory_supplier_x_loc` row with `primary_supplier` `Y`). In the runs the source location was also the order's sales location, the line had no stock to allocate, and it started as `B`.
+- **`disposition` `C` cancels the line; `canceled_qty` cannot.** In the window the change to `C` fills `extd_info.canceled_qty` with the line quantity and puts `supplier_id_by_item` back to the primary supplier, so a line saved as `S` or `D` with another supplier shows the primary supplier in `oe_line.supplier_id` once it is cancelled. `oe_line.cancel_flag` and `delete_flag` stay `N`. The cancelled line keeps its row in the `items` grid, with `disposition` `C`.
+- **One save can cancel a line and add its replacement.** This is the way to re-source a line and keep the old one on the order as cancelled. The steps are below.
+- **A new grid row is not in `GET /v2/data` before the save.** After `POST /v2/row` the `items` datawindow returned only the saved rows, with `ActiveRow` one past the last of them. Read the new line from `extd_info`, which carries `oe_order_item_id`, `disposition`, `unit_quantity` and the supplier.
+- **The PO cost prompt.** Each save that added a line (`B`, `S` or `D`) or changed a saved line to `S` or `D`, with no `po_cost` on that line, returned `Status: 3` with a `w_message`: *"The order line does not have a PO Cost specified. Proceed with accepting the order line item?"* `cb_1` (Yes) saved it. With `po_cost` set on the new line the save returned `Status: 1`, and so did a save that only cancelled a line. Every line in the runs had a unit price of 0.
+
+Cancel a line and add its replacement in one save:
+
+| Step | Call | Body |
+|---|---|---|
+| 1 | `POST {ui}/api/ui/interactive/sessions` | `{"ResponseWindowHandlingEnabled": true}` |
+| 2 | `POST {ui}/api/ui/interactive/v2/window` | `{"ServiceName": "Order"}` |
+| 3 | `PUT {ui}/api/ui/interactive/v2/change` | `quote` = `OFF`, then `order_no` = `1001234` on `TABPAGE_1` / `order` |
+| 4 | `PUT {ui}/api/ui/interactive/v2/tab` | `{"WindowId": "{windowId}", "PageName": "TP_ITEMS"}` |
+| 5 | `GET {ui}/api/ui/interactive/v2/data?id={windowId}` | find the row in `items` by `user_line_no` (`"001"`); cancelled lines are still rows |
+| 6 | `PUT {ui}/api/ui/interactive/v2/row` | `{"WindowId": "{windowId}", "DatawindowName": "items", "Row": n}` (1-based) |
+| 7 | `PUT {ui}/api/ui/interactive/v2/change` | `disposition` = `C` on `TP_ITEMS` / `items` |
+| 8 | `POST {ui}/api/ui/interactive/v2/row` | `{"WindowId": "{windowId}", "DatawindowName": "items"}` (the new line) |
+| 9 | `PUT {ui}/api/ui/interactive/v2/change` | `oe_order_item_id`, `unit_quantity`, `unit_price`, then `disposition` = `S` (or `D`), and optionally `po_cost`, on `TP_ITEMS` / `items` |
+| 10 | `PUT {ui}/api/ui/interactive/v2/tab` | `{"WindowId": "{windowId}", "PageName": "TP_EXTDINFO"}` |
+| 11 | `PUT {ui}/api/ui/interactive/v2/change` | `supplier_id_by_item` = `10051` on `TP_EXTDINFO` / `extd_info` |
+| 12 | `PUT .../v2/tab` `TP_ITEMS`, then `PUT {ui}/api/ui/interactive/v2/data` | `"{windowId}"` (save) |
+| 13 | `DELETE` the window and the session | — |
+
+Result, read back from the tables after a run that cancelled line 1 and added line 2 as a special order with `po_cost` `8`:
+
+- `oe_line` line 1: `disposition = 'C'`, `qty_canceled = 1` of `qty_ordered = 1`, `complete = 'Y'`, `cancel_flag = 'N'`, `supplier_id = 10050` (the primary supplier).
+- `oe_line` line 2: `disposition = 'S'`, `supplier_id = 10051`, `po_cost = 8`, `complete = 'N'`.
+- `oe_line_po`: no row for the order. The save creates no PO.
+
+Not tested: a line that holds allocated stock (which [disables `disposition`](#changing-a-saved-line-to-direct-ship)), a line on a pick ticket or an invoice, a line linked to a PO or a transfer, an approved order, a supplier that is not one of the item's suppliers, and the Transaction API.
+
+Complete Python and C# programs: [order-line-change-supplier](recipes/order-line-change-supplier.md). Repo script, dry run by default: [`order_line_change_supplier.py`](../examples/python/recipes/order_line_change_supplier.py).
+
+> **Credit:** *@mrwuss* — found and verified on a test tenant, 26.1.6004.0, December 2026 ([#323](https://github.com/mrwuss/p21-api-documentation/issues/323)).
+
 ### Verified run
 
 Driven end-to-end on a 26.1 play tenant (August 2026):

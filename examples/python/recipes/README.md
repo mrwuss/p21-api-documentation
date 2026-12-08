@@ -21,6 +21,7 @@ End-to-end runnable Python versions of the [cookbook recipes](../../../docs/reci
 | `update_supplier_contact.py` | [update-supplier-contact.md](../../../docs/recipes/update-supplier-contact.md) |
 | `create_ship_to.py` | [create-ship-to.md](../../../docs/recipes/create-ship-to.md) |
 | `inventory_cost_edit.py` | [inventory-cost-edit.md](../../../docs/recipes/inventory-cost-edit.md) |
+| `order_line_change_supplier.py` | [order-line-change-supplier.md](../../../docs/recipes/order-line-change-supplier.md) — Interactive; its dry run prints the planned calls |
 | `reprint_purchase_order.py` | [03 § Example: Generate and Save a PO Reprint](../../../docs/03-Transaction-API.md#example-generate-and-save-a-po-reprint) (also [generate-pick-ticket-pdf.md](../../../docs/recipes/generate-pick-ticket-pdf.md)) |
 | `clone_item.py` | [11 § Cloning an Existing Item](../../../docs/11-Inventory-REST-API.md#cloning-an-existing-item) — its dry run GETs the source item, so it needs credentials |
 | `purchase_receive_vouch.py` | [purchase-receive-vouch.md](../../../docs/recipes/purchase-receive-vouch.md) |
