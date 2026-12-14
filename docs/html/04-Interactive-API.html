@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group">
-            <summary>Recipes <span class="nav-count">32</span></summary>
+            <summary>Recipes <span class="nav-count">33</span></summary>
             <ul class="nav-pages">
             <li><a href="recipes/README.html">Recipes Overview</a></li>
             <li><a href="recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -636,6 +636,7 @@
             <li><a href="recipes/link-production-order.html">Link an Existing Production Order to a Sales-Order Line</a></li>
             <li><a href="recipes/move-stock-between-bins.html">Move Stock Between Bins</a></li>
             <li><a href="recipes/new-assembled-part.html">New Assembled Part: Item → Job Contract → Production Order</a></li>
+            <li><a href="recipes/order-line-allocate-source-delete.html">Allocate, Re-Source or Delete a Saved Order Line</a></li>
             <li><a href="recipes/order-line-change-supplier.html">Change a Saved Order Line's Supplier (Cancel and Re-Add)</a></li>
             <li><a href="recipes/order-line-to-direct-ship.html">Change a Saved Order Line to Direct Ship</a></li>
             <li><a href="recipes/order-with-assembly.html">Order with an Assembly Line</a></li>
@@ -739,6 +740,7 @@
 <li><a href="#related-dead-ends">Related dead ends</a></li>
 <li><a href="#changing-a-saved-line-to-direct-ship">Changing a saved line to direct ship</a></li>
 <li><a href="#order-line-supplier-and-cancelling-a-line">Order line supplier and cancelling a line</a></li>
+<li><a href="#allocating-re-sourcing-and-deleting-a-saved-line">Allocating, re-sourcing and deleting a saved line</a></li>
 <li><a href="#verified-run">Verified run</a></li>
 </ul>
 </li>
@@ -5154,6 +5156,65 @@ The API returns Status as an integer. String values (<code>"Success"</code>, <co
 <blockquote>
 <p><strong>Credit:</strong> <em>@mrwuss</em> — found and verified on a test tenant, 26.1.6004.0, December 2026 (<a href="https://github.com/mrwuss/p21-api-documentation/issues/323">#323</a>).</p>
 </blockquote>
+<h3 id="allocating-re-sourcing-and-deleting-a-saved-line">Allocating, re-sourcing and deleting a saved line</h3>
+<p>Three more edits to a saved order line, made in the <code>Order</code> window after the order is loaded and the line is the active row of the <code>TP_ITEMS</code> / <code>items</code> grid. Verified on a test tenant, 26.1.6004.0 (December 2026), on an approved order with stock at the sales location; every save was read back from <code>oe_line</code> and <code>inv_loc</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Change</th>
+<th>How</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Change the allocation</td>
+<td><code>allocated_qty</code> on <code>TP_EXTDINFO</code> / <code>extd_info</code></td>
+<td>Saved to <code>oe_line.qty_allocated</code>. A line left partly allocated saved <code>disposition</code> <code>B</code></td>
+</tr>
+<tr>
+<td>Source the line from another location while it holds stock</td>
+<td><code>source_loc_id</code> or <code>ship_loc_id</code> on <code>items</code></td>
+<td>HTTP 400 <code>Column is disabled: source_loc_id</code> (or <code>ship_loc_id</code>)</td>
+</tr>
+<tr>
+<td>Source it from another location, after <code>allocated_qty</code> = <code>0</code></td>
+<td><code>source_loc_id</code> on <code>items</code></td>
+<td><strong><code>Status: 1</code></strong>; <code>disposition</code> turns <code>T</code> and <code>ship_loc_id</code> becomes disabled. Saved: new <code>source_loc_id</code>, <code>qty_allocated</code> 0, <code>disposition</code> <code>T</code>. No transfer and no <code>oe_line_po</code> row</td>
+</tr>
+<tr>
+<td>Ship it from another location, after <code>allocated_qty</code> = <code>0</code></td>
+<td><code>ship_loc_id</code> on <code>items</code></td>
+<td>A <code>w_message</code>: <em>"Update sales tax jurisdictions based on new ship location?"</em>. After Yes (<code>cb_1</code>), <code>disposition</code> is <code>T</code> and <code>source_loc_id</code> is disabled</td>
+</tr>
+<tr>
+<td>Allocate a <code>T</code> line</td>
+<td><code>allocated_qty</code> on <code>extd_info</code></td>
+<td><code>Status: 2</code>, <em>"The quantity allocated cannot be incremented manually for order based transfers."</em></td>
+</tr>
+<tr>
+<td>Cancel a <code>T</code> line</td>
+<td><code>disposition</code> = <code>C</code> on <code>items</code></td>
+<td>Saved <code>C</code> with <code>qty_canceled</code> = <code>qty_ordered</code>; <code>source_loc_id</code> went back to the order's source location; <code>cancel_flag</code> stayed <code>N</code> (as <a href="#order-line-supplier-and-cancelling-a-line">above</a>)</td>
+</tr>
+<tr>
+<td>Delete the line</td>
+<td><code>POST /v2/tools</code> with <code>ToolName</code> <code>m_deletelline</code> and <code>DatawindowName</code> <code>items</code></td>
+<td>A <code>w_message</code>: <em>"Do you want to delete the item from the order permanently?"</em>. After Yes (<code>cb_1</code>), the grid still lists the line until the save. Saved: <code>delete_flag</code> <code>Y</code>, <code>complete</code> <code>Y</code>, <code>qty_ordered</code> 0, <code>qty_allocated</code> 0, and <code>inv_loc.qty_allocated</code> released</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The first location change locks the other one.</strong> Whichever of <code>source_loc_id</code> and <code>ship_loc_id</code> you change first, the line becomes a transfer line (<code>T</code>) and the other column turns disabled.</li>
+<li><strong>Re-sourcing creates no transfer.</strong> The saved line waits for one. To create it from the order, see <a href="#creating-a-transfer-from-a-sales-order">Creating a Transfer from a Sales Order</a>.</li>
+<li><strong><code>m_deletelline</code> needs the grid name.</strong> It is one of the <code>items</code> grid's tools (<code>GET /v2/tools</code> with <code>dwName=items</code>), and it acts on the active row. The delete is a soft delete: the <code>oe_line</code> row stays, and OData returns it unless you filter on <code>delete_flag eq 'N'</code>.</li>
+<li><strong>The <code>items</code> grid's columns depend on the login.</strong> A password login got 55 columns, <code>user_line_no</code> among them. A consumer-key token with a username (a different P21 user) got 38 columns and no <code>user_line_no</code>. Without it, a line is found by its position among the undeleted lines.</li>
+</ul>
+<p>The allocation, re-source and delete rows ran with a password login and with a consumer-key token with a username. The ship-location and cancel rows ran with the consumer-key token.</p>
+<p>Complete Python and C# programs: <a href="recipes/order-line-allocate-source-delete.html">order-line-allocate-source-delete</a>.</p>
+<blockquote>
+<p><strong>Credit:</strong> <a href="https://github.com/AWestemeier">Alex Westemeier</a> — <code>m_deletelline</code> and its prompt, the allocation field, and the disabled location columns on an allocated line, from production work (November–December 2026). Re-verified here on 26.1.6004.0, where <code>ship_loc_id</code> on a saved, unallocated line was <strong>accepted</strong> (Alex saw it disabled on every saved line), and where the first location change disabling the other was found.</p>
+</blockquote>
 <h3 id="verified-run">Verified run</h3>
 <p>Driven end-to-end on a 26.1 play tenant (August 2026):</p>
 <ol>
@@ -8989,6 +9050,7 @@ Row 5 selected → Detail shows row 4 (1 behind)
 <li><a href="#related-dead-ends">Related dead ends</a></li>
 <li><a href="#changing-a-saved-line-to-direct-ship">Changing a saved line to direct ship</a></li>
 <li><a href="#order-line-supplier-and-cancelling-a-line">Order line supplier and cancelling a line</a></li>
+<li><a href="#allocating-re-sourcing-and-deleting-a-saved-line">Allocating, re-sourcing and deleting a saved line</a></li>
 <li><a href="#verified-run">Verified run</a></li>
 </ul>
 </li>

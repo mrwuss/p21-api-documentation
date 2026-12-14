@@ -3772,6 +3772,31 @@ Complete Python and C# programs: [order-line-change-supplier](recipes/order-line
 
 > **Credit:** *@mrwuss* — found and verified on a test tenant, 26.1.6004.0, December 2026 ([#323](https://github.com/mrwuss/p21-api-documentation/issues/323)).
 
+### Allocating, re-sourcing and deleting a saved line
+
+Three more edits to a saved order line, made in the `Order` window after the order is loaded and the line is the active row of the `TP_ITEMS` / `items` grid. Verified on a test tenant, 26.1.6004.0 (December 2026), on an approved order with stock at the sales location; every save was read back from `oe_line` and `inv_loc`:
+
+| Change | How | Result |
+|---|---|---|
+| Change the allocation | `allocated_qty` on `TP_EXTDINFO` / `extd_info` | Saved to `oe_line.qty_allocated`. A line left partly allocated saved `disposition` `B` |
+| Source the line from another location while it holds stock | `source_loc_id` or `ship_loc_id` on `items` | HTTP 400 `Column is disabled: source_loc_id` (or `ship_loc_id`) |
+| Source it from another location, after `allocated_qty` = `0` | `source_loc_id` on `items` | **`Status: 1`**; `disposition` turns `T` and `ship_loc_id` becomes disabled. Saved: new `source_loc_id`, `qty_allocated` 0, `disposition` `T`. No transfer and no `oe_line_po` row |
+| Ship it from another location, after `allocated_qty` = `0` | `ship_loc_id` on `items` | A `w_message`: *"Update sales tax jurisdictions based on new ship location?"*. After Yes (`cb_1`), `disposition` is `T` and `source_loc_id` is disabled |
+| Allocate a `T` line | `allocated_qty` on `extd_info` | `Status: 2`, *"The quantity allocated cannot be incremented manually for order based transfers."* |
+| Cancel a `T` line | `disposition` = `C` on `items` | Saved `C` with `qty_canceled` = `qty_ordered`; `source_loc_id` went back to the order's source location; `cancel_flag` stayed `N` (as [above](#order-line-supplier-and-cancelling-a-line)) |
+| Delete the line | `POST /v2/tools` with `ToolName` `m_deletelline` and `DatawindowName` `items` | A `w_message`: *"Do you want to delete the item from the order permanently?"*. After Yes (`cb_1`), the grid still lists the line until the save. Saved: `delete_flag` `Y`, `complete` `Y`, `qty_ordered` 0, `qty_allocated` 0, and `inv_loc.qty_allocated` released |
+
+- **The first location change locks the other one.** Whichever of `source_loc_id` and `ship_loc_id` you change first, the line becomes a transfer line (`T`) and the other column turns disabled.
+- **Re-sourcing creates no transfer.** The saved line waits for one. To create it from the order, see [Creating a Transfer from a Sales Order](#creating-a-transfer-from-a-sales-order).
+- **`m_deletelline` needs the grid name.** It is one of the `items` grid's tools (`GET /v2/tools` with `dwName=items`), and it acts on the active row. The delete is a soft delete: the `oe_line` row stays, and OData returns it unless you filter on `delete_flag eq 'N'`.
+- **The `items` grid's columns depend on the login.** A password login got 55 columns, `user_line_no` among them. A consumer-key token with a username (a different P21 user) got 38 columns and no `user_line_no`. Without it, a line is found by its position among the undeleted lines.
+
+The allocation, re-source and delete rows ran with a password login and with a consumer-key token with a username. The ship-location and cancel rows ran with the consumer-key token.
+
+Complete Python and C# programs: [order-line-allocate-source-delete](recipes/order-line-allocate-source-delete.md).
+
+> **Credit:** [Alex Westemeier](https://github.com/AWestemeier) — `m_deletelline` and its prompt, the allocation field, and the disabled location columns on an allocated line, from production work (November–December 2026). Re-verified here on 26.1.6004.0, where `ship_loc_id` on a saved, unallocated line was **accepted** (Alex saw it disabled on every saved line), and where the first location change disabling the other was found.
+
 ### Verified run
 
 Driven end-to-end on a 26.1 play tenant (August 2026):

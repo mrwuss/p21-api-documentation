@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group">
-            <summary>Recipes <span class="nav-count">32</span></summary>
+            <summary>Recipes <span class="nav-count">33</span></summary>
             <ul class="nav-pages">
             <li><a href="recipes/README.html">Recipes Overview</a></li>
             <li><a href="recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -636,6 +636,7 @@
             <li><a href="recipes/link-production-order.html">Link an Existing Production Order to a Sales-Order Line</a></li>
             <li><a href="recipes/move-stock-between-bins.html">Move Stock Between Bins</a></li>
             <li><a href="recipes/new-assembled-part.html">New Assembled Part: Item → Job Contract → Production Order</a></li>
+            <li><a href="recipes/order-line-allocate-source-delete.html">Allocate, Re-Source or Delete a Saved Order Line</a></li>
             <li><a href="recipes/order-line-change-supplier.html">Change a Saved Order Line's Supplier (Cancel and Re-Add)</a></li>
             <li><a href="recipes/order-line-to-direct-ship.html">Change a Saved Order Line to Direct Ship</a></li>
             <li><a href="recipes/order-with-assembly.html">Order with an Assembly Line</a></li>
@@ -1476,6 +1477,11 @@
 <td><strong>Re-source a saved order line to another supplier</strong> (cancel the line and re-add it as <code>S</code> or <code>D</code> with the supplier, one save)</td>
 <td><a href="recipes/order-line-change-supplier.html">order-line-change-supplier</a></td>
 <td><a href="04-Interactive-API.html#order-line-supplier-and-cancelling-a-line">04 § Order line supplier and cancelling a line</a> · runnable: <a href="https://github.com/mrwuss/p21-api-documentation/blob/master/examples/python/recipes/order_line_change_supplier.py"><code>order_line_change_supplier.py</code></a></td>
+</tr>
+<tr>
+<td><strong>Allocate, re-source or delete a saved order line</strong> in the Order window (<code>allocated_qty</code>, <code>source_loc_id</code>, tool <code>m_deletelline</code>)</td>
+<td><a href="recipes/order-line-allocate-source-delete.html">order-line-allocate-source-delete</a></td>
+<td><a href="04-Interactive-API.html#allocating-re-sourcing-and-deleting-a-saved-line">04 § Allocating, re-sourcing and deleting a saved line</a> — location columns are disabled while the line holds stock; re-sourcing makes it <code>T</code> and creates no transfer</td>
 </tr>
 <tr>
 <td><strong>Item Defaults per location</strong> (required before location-appends on fresh locations)</td>
