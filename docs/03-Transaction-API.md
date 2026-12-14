@@ -2048,6 +2048,7 @@ Read back `job_price_customer_shipto` for the contract (the new row has `row_sta
 | `multiplier` | Decimal | Conditional | Price multiplier (for break lines only) |
 | `source_price` | Char | Conditional | Source price reference (for break lines only) |
 | `customer_part_no` | Char | No | Customer's part number |
+| `source_location_id` | Decimal | No | The line's source location (label *Src Location ID*). See [Setting a Line's Source Location](#setting-a-lines-source-location-source_location_id) |
 
 **`pricing_method` valid values:**
 
@@ -2748,6 +2749,43 @@ The payload is identical to the update example above -- the only difference is w
 Submit each insert as its own POST -- each one then sees the current max `line_no` and increments it correctly. (This applies to **inserts that re-save the same header**; editing existing keyed rows -- prices, bin quantities -- batches fine in one POST.)
 
 > **Credit:** [Alex Westemeier](https://github.com/AWestemeier) verified the upsert behavior and the header-collision failure mode.
+
+#### Setting a Line's Source Location (`source_location_id`)
+
+A contract line carries its own source location, `job_price_line.source_location_id` (label *Src Location ID* on the line grid). Set it with the same keyed line edit as a price change: select the line by `item_id` and send `source_location_id` with the location ID.
+
+```json
+{
+  "Name": "JobContractPricing",
+  "UseCodeValues": false,
+  "Transactions": [{
+    "Status": "New",
+    "DataElements": [
+      { "Name": "FORM.d_dw_job_price_hdr", "Type": "Form", "Keys": [],
+        "Rows": [{ "Edits": [ {"Name": "job_no", "Value": "1001"},
+                              {"Name": "contract_no", "Value": "JOB-1001"} ] }] },
+      { "Name": "JOBPRICELINE.jobpriceline", "Type": "List", "Keys": ["item_id"],
+        "Rows": [{ "Edits": [ {"Name": "item_id", "Value": "WIDGET-001"},
+                              {"Name": "source_location_id", "Value": "20"} ] }] }
+    ]
+  }]
+}
+```
+
+Verified on a 26.1.6004.0 test tenant (December 2026), each result read back from `job_price_line`:
+
+- **The value is written as sent.** `source_location_id` went from NULL to `20`, and the line's `last_maintained_by` and `date_last_modified` were stamped with the token's user.
+- **An empty value clears it.** `"Value": ""` set the column back to NULL. The result was the same with and without `"IgnoreIfEmpty": false` on the edit.
+- **A location that does not exist is refused.** The whole transaction fails with *"The location "99999" could not be retrieved."* and nothing is written.
+- **The item does not have to be stocked at the location.** A location with no `inv_loc` row for the line's item was accepted.
+- **The header is not re-saved.** With `end_date` left out, `job_price_hdr.date_last_modified` did not change. See [Updating an Existing Contract](#updating-an-existing-contract).
+- **Send `job_no` before `contract_no`.** The test contract number was on two headers (a renewal). Sent first, `contract_no` loaded the other header and `job_no` was then refused: *"Column is disabled: job_no"*. With `job_no` first, the edit landed on the intended header.
+
+Not tested: whether order entry uses the line's source location when a sales order line is priced from the contract. Read `oe_line.source_loc_id` after entry before you rely on it.
+
+Full runnable version: [Example -- update one line's price](#updating-an-existing-contract) above. Replace the `uom`, `pricing_method` and `price` edits with `source_location_id`, and move `job_no` ahead of `contract_no` ([#334](https://github.com/mrwuss/p21-api-documentation/issues/334)). That program, changed this way, set the value on the test tenant (confirmed in `job_price_line`). Its read-back is keyed by `contract_no` alone, so on a shared contract number it reads the other header.
+
+> **Credit:** [Alex Westemeier](https://github.com/AWestemeier) — the line edit, used on a test tenant (December 2026). Re-verified here on 26.1.6004.0, with the refusal, clearing and header checks added.
 
 #### Editing Bin Quantities on an Existing Contract
 
