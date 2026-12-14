@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group">
-            <summary>Recipes <span class="nav-count">33</span></summary>
+            <summary>Recipes <span class="nav-count">34</span></summary>
             <ul class="nav-pages">
             <li><a href="recipes/README.html">Recipes Overview</a></li>
             <li><a href="recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -648,6 +648,7 @@
             <li><a href="recipes/sales-order-to-invoice.html">Sales Order → Pick Ticket → Invoice</a></li>
             <li><a href="recipes/set-primary-bin-supplier.html">Set an Item's Primary Bin or Primary Supplier at a Location</a></li>
             <li><a href="recipes/set-supplier-cost.html">Set a Supplier's Cost on an Item</a></li>
+            <li><a href="recipes/stock-transfer.html">Move Stock Between Locations with a Transfer</a></li>
             <li><a href="recipes/update-contract-lines.html">Update Contract Lines</a></li>
             <li><a href="recipes/update-order-lines.html">Modify an Existing Sales Order</a></li>
             <li><a href="recipes/update-supplier-contact.html">Update Supplier Contact Info (Email / Central Phone)</a></li>
@@ -1595,6 +1596,11 @@ HTTP 400
 <td>Item records</td>
 </tr>
 <tr>
+<td><code>Transfer</code>, <code>TransferShipping</code>, <code>TransferReceipt</code></td>
+<td>Transfer Entry, Transfer Shipping, Transfer Receipts</td>
+<td>Move stock between locations: create, ship (only once printed) and receive a transfer. See <a href="recipes/stock-transfer.html">stock-transfer</a></td>
+</tr>
+<tr>
 <td><code>BinInventoryMovement</code></td>
 <td>Bin Inventory Movement</td>
 <td>Move stock from one bin to another at a location; allocated stock moves once free stock runs out. See <a href="recipes/move-stock-between-bins.html">move-stock-between-bins</a></td>
@@ -1635,6 +1641,16 @@ HTTP 400
 <td><code>m_reprintpicktickets</code></td>
 <td>Pick Ticket Reprint</td>
 <td>Pick ticket PDF reprints</td>
+</tr>
+<tr>
+<td><code>m_transferforms</code></td>
+<td>Transfer Forms</td>
+<td>Prints <strong>every</strong> unprinted transfer at a location (no transfer-number criteria) and marks them printed; see <a href="recipes/stock-transfer.html#2-print-it">stock-transfer</a></td>
+</tr>
+<tr>
+<td><code>m_transferpackinglist</code></td>
+<td>Transfer Packing List</td>
+<td>Packing list for one transfer shipment (<code>CRITERIA.criteria</code>)</td>
 </tr>
 <tr>
 <td><code>m_picktickets</code></td>

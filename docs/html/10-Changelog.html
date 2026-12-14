@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group">
-            <summary>Recipes <span class="nav-count">33</span></summary>
+            <summary>Recipes <span class="nav-count">34</span></summary>
             <ul class="nav-pages">
             <li><a href="recipes/README.html">Recipes Overview</a></li>
             <li><a href="recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -648,6 +648,7 @@
             <li><a href="recipes/sales-order-to-invoice.html">Sales Order → Pick Ticket → Invoice</a></li>
             <li><a href="recipes/set-primary-bin-supplier.html">Set an Item's Primary Bin or Primary Supplier at a Location</a></li>
             <li><a href="recipes/set-supplier-cost.html">Set a Supplier's Cost on an Item</a></li>
+            <li><a href="recipes/stock-transfer.html">Move Stock Between Locations with a Transfer</a></li>
             <li><a href="recipes/update-contract-lines.html">Update Contract Lines</a></li>
             <li><a href="recipes/update-order-lines.html">Modify an Existing Sales Order</a></li>
             <li><a href="recipes/update-supplier-contact.html">Update Supplier Contact Info (Email / Central Phone)</a></li>
@@ -784,6 +785,7 @@
 <hr />
 <h2 id="2026-12-14">2026-12-14</h2>
 <ul>
+<li><strong>docs:</strong> <strong><a href="recipes/stock-transfer.html">Move stock between locations with a transfer</a></strong> — new recipe, Python and C#, each run end to end on a 26.1.6004.0 test tenant: <code>Transfer</code> create with <code>units_requested</code>; <code>m_transferforms</code> prints every unprinted transfer at the location; <code>TransferShipping</code> refuses an unprinted transfer and ships every line from a header-only payload; <code>m_transferpackinglist</code>; <code>TransferReceipt</code> receives into the destination's primary bin, fails on a put-locked one, and passes once the primary bin is changed. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/342">#342</a>. — <em>Alex Westemeier, verified @mrwuss</em></li>
 <li><strong>docs:</strong> <strong><a href="04-Interactive-API.html#allocating-re-sourcing-and-deleting-a-saved-line">Allocating, re-sourcing and deleting a saved line</a></strong> and the recipe <strong><a href="recipes/order-line-allocate-source-delete.html">order-line-allocate-source-delete</a></strong> (Python and C#, both run on a 26.1.6004.0 test tenant): <code>allocated_qty</code> on Extended Info; <code>source_loc_id</code> and <code>ship_loc_id</code> disabled while the line holds stock, and after release the first one changed makes the line <code>T</code> and disables the other; a <code>T</code> line refuses allocation; <code>m_deletelline</code> on the <code>items</code> grid asks to delete permanently and saves <code>delete_flag</code> <code>Y</code>. The <code>items</code> grid lacks <code>user_line_no</code> for some logins. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/340">#340</a>. — <em>Alex Westemeier, verified @mrwuss</em></li>
 <li><strong>docs:</strong> <strong><a href="recipes/move-stock-between-bins.html">Move stock between bins</a></strong> — new recipe, Python and C#, both run on a 26.1.6004.0 test tenant: <code>BinInventoryMovement</code> with <code>FORM.form</code> keyed <code>location_id</code>, <code>item_id</code> and <code>BIN.line</code> keyed <code>bin_cd</code>. Free stock moves first, then the allocation, and the pick ticket's bin rows follow; <code>inv_loc</code> totals never change. Two rows on the same source bin collapse to the last; a put-locked destination fails on the window's question; <code>unit_of_measure</code> on the line was accepted on this build. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/338">#338</a>. — <em>Alex Westemeier, verified @mrwuss</em></li>
 <li><strong>docs:</strong> <strong><a href="recipes/set-supplier-cost.html">Set a supplier's cost on an item</a></strong> — new recipe, Python and C#, both run on a 26.1.6004.0 test tenant: select the row on the Supplier List (<code>TABPAGE_6.tp_6_dw_6</code>), send <code>cost</code> on Supplier Detail (<code>TABPAGE_7.tp_7_dw_7</code>, no keys), one supplier per transaction. A supplier the item does not carry is <strong>inserted</strong> with <code>Succeeded: 1</code>; a three-row transaction changed only the last row; <code>supplier_id</code> on Supplier Detail is <code>Column is disabled</code>. <strong><a href="03-Transaction-API.html#enabling-bin-tracking-at-a-location-track_bins">Turning on <code>track_bins</code> with stock on hand</a></strong> puts the on-hand (and its allocation) into bin <code>0</code>, and <code>OFF</code> is then refused while stock is allocated. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/336">#336</a>. — <em>Alex Westemeier, verified @mrwuss</em></li>

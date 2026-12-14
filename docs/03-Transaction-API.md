@@ -496,6 +496,7 @@ Other verified XML specifics:
 | `RequisitionPurchaseOrder` | Purchase Order Entry (type preset to Requisition) | Create requisition (internal / not-for-resale) POs — `po_hdr.po_type = 'R'`. Same window as PO Entry; easy to miss in `/api/v2/services`. See [create-requisition-po](recipes/create-requisition-po.md) |
 | `Shipping` | Shipping | Confirm shipments and set the carrier tracking number — the only service that writes `oe_pick_ticket.tracking_no`, and it refuses an already-invoiced pick ticket. See [Shipping Service — Carrier Tracking Number](#shipping-service-carrier-tracking-number). Its `delete_flag` cannot reach orphaned tickets on completed orders — see [Deleting a Pick Ticket](#shipping-service-deleting-a-pick-ticket). |
 | `InventoryMaster` | Inventory Maintenance | Item records |
+| `Transfer`, `TransferShipping`, `TransferReceipt` | Transfer Entry, Transfer Shipping, Transfer Receipts | Move stock between locations: create, ship (only once printed) and receive a transfer. See [stock-transfer](recipes/stock-transfer.md) |
 | `BinInventoryMovement` | Bin Inventory Movement | Move stock from one bin to another at a location; allocated stock moves once free stock runs out. See [move-stock-between-bins](recipes/move-stock-between-bins.md) |
 | `Task` | Task Entry | Create tasks/activities |
 | `m_storedprocedureexecutor` | Stored Procedure Executor | Load and execute stored procedure definitions (see [Stored Procedure Executor](#stored-procedure-executor)) (hidden from `/api/v2/services` — see the [PDF Report Generation](#pdf-report-generation) discovery note) |
@@ -507,6 +508,8 @@ Other verified XML specifics:
 |---------|------------|---------|
 | `m_reprintpurchaseorders` | PO Reprint | Purchase order PDF prints and reprints; `reprint_flag` must equal `po_hdr.printed` (see [PDF Report Generation](#reprint_flag-must-match-the-pos-po_hdrprinted)) |
 | `m_reprintpicktickets` | Pick Ticket Reprint | Pick ticket PDF reprints |
+| `m_transferforms` | Transfer Forms | Prints **every** unprinted transfer at a location (no transfer-number criteria) and marks them printed; see [stock-transfer](recipes/stock-transfer.md#2-print-it) |
+| `m_transferpackinglist` | Transfer Packing List | Packing list for one transfer shipment (`CRITERIA.criteria`) |
 | `m_picktickets` | Pick Ticket generation | Creates the pick ticket and returns its PDF (see [PDF Report Generation](#pdf-report-generation)) |
 
 ### Production, Assembly & Labor Services
