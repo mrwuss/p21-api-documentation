@@ -1499,6 +1499,35 @@ The obvious guess is wrong for these, and a wrong name in `$select` or `$filter`
 
 > **Credit:** *@mrwuss* — the adjustment, dropdown-label and column-name findings verified against production 26.1 reads, June to October 2026 ([#185](https://github.com/mrwuss/p21-api-documentation/issues/185)).
 
+#### `job_price_line` audit columns are stamped by order entry (and `commission_cost_calc_value` is not audited)
+
+When investigating who created or changed a commission cost multiplier (`commission_cost_calc_value`) on job contracts or sales price pages, four table behaviors mislead naive queries:
+
+1. **Order entry overwrites `job_price_line` maintenance columns.** Entering a sales order line against a job contract line stamps `job_price_line.date_last_modified` (matching `oe_line.date_created` to the millisecond) and `job_price_line.last_maintained_by` (with the order taker). Those columns therefore reflect the last person who placed an order against the line, not who edited the contract line. `price_page.date_last_modified` and `price_page.last_maintained_by` are **not** stamped by order entry.
+2. **`job_price_line` has no `created_by` column.** Unlike `price_page.created_by`, job contract lines do not store who added the row. To attribute new contract lines when `date_last_modified` has moved, query `audit_trail` for saves against the contract header (`key1_cd = 'job_price_hdr_uid'` and `key1_value = '<job_price_hdr_uid>'`) on the line's `date_created`.
+3. **`commission_cost_calc_value` is not audited.** `audit_trail` for `job_price_line` logs `price` changes only — never `commission_cost_calc_value`. `price_page_audit_trail` defines `commission_cost_calc_value_old` / `commission_cost_calc_value_new` columns, but holds no rows unless price-page auditing is enabled.
+4. **`oe_line.commission_cost / oe_line.sales_cost` is not a reliable multiplier history.** Landed-cost or freight add-ons entering moving-average cost shift `oe_line.sales_cost` between orders, so the ratio on `oe_line` can change even when `oe_line.commission_cost` and the underlying contract or page multiplier stayed unchanged.
+
+```sql
+-- Check whether a contract line's date_last_modified was stamped by order entry
+SELECT COUNT(*) AS lines_checked,
+       SUM(CASE WHEN EXISTS (
+           SELECT 1 FROM oe_line ol
+           WHERE ol.job_price_line_uid = l.job_price_line_uid
+             AND ol.date_created = l.date_last_modified
+       ) THEN 1 ELSE 0 END) AS stamped_by_order_entry
+FROM job_price_line l
+WHERE l.row_status_flag = 704;
+
+-- Attribute contract saves on a line's creation date via audit_trail
+SELECT DISTINCT key1_value AS job_price_hdr_uid, CONVERT(date, date_created) AS saved_date, created_by
+FROM audit_trail
+WHERE key1_cd = 'job_price_hdr_uid'
+  AND key1_value = '<job_price_hdr_uid>';
+```
+
+> **Credit:** *@mrwuss* — verified via read-only 26.1 queries, December 2026 ([#329](https://github.com/mrwuss/p21-api-documentation/issues/329)).
+
 ## Data Type Formatting
 
 | Type | Format | Example |
