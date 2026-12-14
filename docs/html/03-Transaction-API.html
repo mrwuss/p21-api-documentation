@@ -3503,6 +3503,12 @@ successfully. Do you want to continue to retrieve? [Response: No]
 <td>No</td>
 <td>Customer's part number</td>
 </tr>
+<tr>
+<td><code>source_location_id</code></td>
+<td>Decimal</td>
+<td>No</td>
+<td>The line's source location (label <em>Src Location ID</em>). See <a href="#setting-a-lines-source-location-source_location_id">Setting a Line's Source Location</a></td>
+</tr>
 </tbody>
 </table></div>
 <p><strong><code>pricing_method</code> valid values:</strong></p>
@@ -4400,6 +4406,39 @@ successfully. Do you want to continue to retrieve? [Response: No]
 <p>Submit each insert as its own POST -- each one then sees the current max <code>line_no</code> and increments it correctly. (This applies to <strong>inserts that re-save the same header</strong>; editing existing keyed rows -- prices, bin quantities -- batches fine in one POST.)</p>
 <blockquote>
 <p><strong>Credit:</strong> <a href="https://github.com/AWestemeier">Alex Westemeier</a> verified the upsert behavior and the header-collision failure mode.</p>
+</blockquote>
+<h4 id="setting-a-lines-source-location-source_location_id">Setting a Line's Source Location (<code>source_location_id</code>)</h4>
+<p>A contract line carries its own source location, <code>job_price_line.source_location_id</code> (label <em>Src Location ID</em> on the line grid). Set it with the same keyed line edit as a price change: select the line by <code>item_id</code> and send <code>source_location_id</code> with the location ID.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;JobContractPricing&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;UseCodeValues&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;Transactions&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">    </span><span class="nt">&quot;Status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;New&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;DataElements&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;FORM.d_dw_job_price_hdr&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Form&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Keys&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">        </span><span class="nt">&quot;Rows&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">&quot;Edits&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;job_no&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1001&quot;</span><span class="p">},</span>
+<span class="w">                              </span><span class="p">{</span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;contract_no&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;JOB-1001&quot;</span><span class="p">}</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;JOBPRICELINE.jobpriceline&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;List&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Keys&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;item_id&quot;</span><span class="p">],</span>
+<span class="w">        </span><span class="nt">&quot;Rows&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">&quot;Edits&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;item_id&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;WIDGET-001&quot;</span><span class="p">},</span>
+<span class="w">                              </span><span class="p">{</span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;source_location_id&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;20&quot;</span><span class="p">}</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">}]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Verified on a 26.1.6004.0 test tenant (December 2026), each result read back from <code>job_price_line</code>:</p>
+<ul>
+<li><strong>The value is written as sent.</strong> <code>source_location_id</code> went from NULL to <code>20</code>, and the line's <code>last_maintained_by</code> and <code>date_last_modified</code> were stamped with the token's user.</li>
+<li><strong>An empty value clears it.</strong> <code>"Value": ""</code> set the column back to NULL. The result was the same with and without <code>"IgnoreIfEmpty": false</code> on the edit.</li>
+<li><strong>A location that does not exist is refused.</strong> The whole transaction fails with <em>"The location "99999" could not be retrieved."</em> and nothing is written.</li>
+<li><strong>The item does not have to be stocked at the location.</strong> A location with no <code>inv_loc</code> row for the line's item was accepted.</li>
+<li><strong>The header is not re-saved.</strong> With <code>end_date</code> left out, <code>job_price_hdr.date_last_modified</code> did not change. See <a href="#updating-an-existing-contract">Updating an Existing Contract</a>.</li>
+<li><strong>Send <code>job_no</code> before <code>contract_no</code>.</strong> The test contract number was on two headers (a renewal). Sent first, <code>contract_no</code> loaded the other header and <code>job_no</code> was then refused: <em>"Column is disabled: job_no"</em>. With <code>job_no</code> first, the edit landed on the intended header.</li>
+</ul>
+<p>Not tested: whether order entry uses the line's source location when a sales order line is priced from the contract. Read <code>oe_line.source_loc_id</code> after entry before you rely on it.</p>
+<p>Full runnable version: <a href="#updating-an-existing-contract">Example -- update one line's price</a> above. Replace the <code>uom</code>, <code>pricing_method</code> and <code>price</code> edits with <code>source_location_id</code>, and move <code>job_no</code> ahead of <code>contract_no</code> (<a href="https://github.com/mrwuss/p21-api-documentation/issues/334">#334</a>). That program, changed this way, set the value on the test tenant (confirmed in <code>job_price_line</code>). Its read-back is keyed by <code>contract_no</code> alone, so on a shared contract number it reads the other header.</p>
+<blockquote>
+<p><strong>Credit:</strong> <a href="https://github.com/AWestemeier">Alex Westemeier</a> — the line edit, used on a test tenant (December 2026). Re-verified here on 26.1.6004.0, with the refusal, clearing and header checks added.</p>
 </blockquote>
 <h4 id="editing-bin-quantities-on-an-existing-contract">Editing Bin Quantities on an Existing Contract</h4>
 <p>Contract bin quantities (<code>BINS.bins</code> -- <code>min_qty</code>, <code>max_qty</code>, <code>reorder_qty</code>, <code>capacity</code>) live on a sub-tab that is normally disabled until a parent row is selected, which the stateless Transaction API cannot do. <strong><code>IgnoreDisabled: true</code> unlocks it</strong> (see <a href="#ignoredisabled">IgnoreDisabled</a>). One POST, batchable across many bins:</p>
