@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group">
-            <summary>Recipes <span class="nav-count">31</span></summary>
+            <summary>Recipes <span class="nav-count">32</span></summary>
             <ul class="nav-pages">
             <li><a href="recipes/README.html">Recipes Overview</a></li>
             <li><a href="recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -634,6 +634,7 @@
             <li><a href="recipes/inventory-cost-edit.html">Write Off Small Residual Inventory Cost (Edit Inventory Cost)</a></li>
             <li><a href="recipes/item-document-links.html">Attach a Document to an Item, Assembly or Kit (Document Links)</a></li>
             <li><a href="recipes/link-production-order.html">Link an Existing Production Order to a Sales-Order Line</a></li>
+            <li><a href="recipes/move-stock-between-bins.html">Move Stock Between Bins</a></li>
             <li><a href="recipes/new-assembled-part.html">New Assembled Part: Item → Job Contract → Production Order</a></li>
             <li><a href="recipes/order-line-change-supplier.html">Change a Saved Order Line's Supplier (Cancel and Re-Add)</a></li>
             <li><a href="recipes/order-line-to-direct-ship.html">Change a Saved Order Line to Direct Ship</a></li>
@@ -1960,6 +1961,10 @@
 <tr>
 <td>Read the middleware's build/config without the <code>serverinfo</code> XML trap</td>
 <td><a href="15-Other-REST-Families.html#environmentsystems">15 § environment/systems</a> — JSON directly; no <code>/ping</code> on this family, and needs a trailing slash in C#</td>
+</tr>
+<tr>
+<td>Move stock bin-to-bin through the Transaction API (<code>BinInventoryMovement</code>), and what happens to allocated stock and the pick ticket's bins</td>
+<td><a href="recipes/move-stock-between-bins.html">move-stock-between-bins</a> — free stock moves first, then the allocation; one move per transaction</td>
 </tr>
 <tr>
 <td>Move stock bin-to-bin without changing on-hand quantity</td>

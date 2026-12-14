@@ -768,6 +768,8 @@ Middleware self-description: build number, configuration id, and (via child rout
 
 Bin-to-bin and tag relocation, independent of the WMS adjustment family — this moves stock between bins without changing the total on-hand quantity.
 
+The Transaction API service behind the Bin Inventory Movement window does the same non-tag move, and its effect on allocated stock is documented: see [move-stock-between-bins](recipes/move-stock-between-bins.md).
+
 ### Routes
 
 | Route | Method | Notes |
