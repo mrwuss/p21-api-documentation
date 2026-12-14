@@ -14,6 +14,7 @@ One page per task, **self-contained**: the complete working payload, a full runn
 | [create-bins](create-bins.md) | Bulk-create warehouse bins | Transaction (`BinLocation`) |
 | [create-sales-order](create-sales-order.md) | Create a sales order | Transaction (`Order`) |
 | [order-with-assembly](order-with-assembly.md) | Order a line that explodes / spawns a production order | Interactive |
+| [move-stock-between-bins](move-stock-between-bins.md) | Move stock from one bin to another at a location (allocated stock and the pick ticket's bins follow once free stock runs out) | Transaction (`BinInventoryMovement`) |
 | [set-primary-bin-supplier](set-primary-bin-supplier.md) | Set an item's primary bin or primary supplier at a location | Transaction (`Item`), Interactive fallback |
 | [set-supplier-cost](set-supplier-cost.md) | Change one supplier's cost on an item (Supplier Detail tab; an unknown supplier is inserted, one supplier per transaction) | Transaction (`Item`) |
 | [generate-pick-ticket-pdf](generate-pick-ticket-pdf.md) | Generate/reprint pick tickets (production and sales order) and POs as PDF, with the sales-order eligibility traps | `pdfreport` (`m_*` services) |
