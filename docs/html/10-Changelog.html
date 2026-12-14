@@ -662,6 +662,8 @@
         <div class="toc">
 <ul>
 <li><a href="#p21-breaking-change-alerts">⚠ P21 Breaking-Change Alerts</a></li>
+<li><a href="#2026-12-14">2026-12-14</a></li>
+<li><a href="#2026-12-13">2026-12-13</a></li>
 <li><a href="#2026-12-08">2026-12-08</a></li>
 <li><a href="#2026-11-24">2026-11-24</a></li>
 <li><a href="#2026-11-18-v1312">2026-11-18 — v1.31.2</a></li>
@@ -777,6 +779,14 @@
 </ul>
 </blockquote>
 <hr />
+<h2 id="2026-12-14">2026-12-14</h2>
+<ul>
+<li><strong>docs:</strong> <strong><a href="12-Production-Labor-API.html#moving-a-components-allocation-to-a-sales-order-line">Moving a component's allocation to a sales order line</a></strong>, verified on play and production, 26.1.6004.0: the Production Order window's Components grid (<code>TABPAGE_18.components</code>) has no allocation column. Lowering <code>qty_per_assembly</code> to 0 frees all of the component's allocation, and raising it back re-allocates any free stock, so the order line is allocated (<code>TP_EXTDINFO.extd_info.allocated_qty</code>) between the two saves. A linked component refuses the edit, so the PO link comes off first. New <a href="12-Production-Labor-API.html#production-order-gotchas-field-verified">Edit locks</a> gotcha: a production order left open in an interactive session can stay at <code>prod_order_hdr.complete</code> <code>T</code>, loads with <em>"may currently be edited by"</em>, and is missing from the PO's Backorders tab until a later save clears the lock. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/331">#331</a>. — <em>@mrwuss</em></li>
+</ul>
+<h2 id="2026-12-13">2026-12-13</h2>
+<ul>
+<li><strong>docs:</strong> <strong><a href="02-OData-API.html#job_price_line-audit-columns-are-stamped-by-order-entry-and-commission_cost_calc_value-is-not-audited"><code>job_price_line</code> audit columns are stamped by order entry</a></strong>, verified via read-only 26.1 queries: entering a sales order line overwrites <code>job_price_line.date_last_modified</code> (to the millisecond) and <code>last_maintained_by</code> (with the order taker), whereas <code>price_page</code> maintenance columns are untouched by order entry; <code>job_price_line</code> has no <code>created_by</code> column (attribute via <code>audit_trail</code> saves on <code>key1_cd = 'job_price_hdr_uid'</code>); <code>commission_cost_calc_value</code> is not audited on <code>job_price_line</code> (<code>audit_trail</code> logs <code>price</code> only) and <code>price_page_audit_trail</code> is empty unless page auditing is enabled; <code>oe_line.commission_cost / oe_line.sales_cost</code> shifts with moving-average cost adjustments and is not a reliable multiplier history. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/329">#329</a>. — <em>@mrwuss</em></li>
+</ul>
 <h2 id="2026-12-08">2026-12-08</h2>
 <ul>
 <li><strong>docs:</strong> <strong><a href="04-Interactive-API.html#order-line-supplier-and-cancelling-a-line">Order line supplier and cancelling a line</a></strong>, verified on a test tenant, 26.1.6004.0: a sales order line's supplier is <code>TP_EXTDINFO.extd_info.supplier_id_by_item</code> (<code>oe_line.supplier_id</code>), and the <code>items</code> grid has no supplier column. On a backorder (<code>B</code>) line, new or saved, a change returns <code>Column is disabled: supplier_id_by_item</code>; after <code>disposition</code> <code>S</code> or <code>D</code> on the grid it is accepted and saves. <code>extd_info.canceled_qty</code> is disabled on an open line; <code>disposition</code> <code>C</code> on the grid cancels the line (<code>qty_canceled</code> = <code>qty_ordered</code>, <code>complete</code> <code>Y</code>) and puts its supplier back to the item's primary supplier. One save can cancel a line and add its replacement; the new grid row is not in <code>GET /v2/data</code> before the save; a new line starts with the item's primary supplier at its source location; a new line with no <code>po_cost</code> raises the PO cost prompt at the save. New recipe <a href="recipes/order-line-change-supplier.html">order-line-change-supplier</a> with Python and C# programs (both run) and the repo script <a href="https://github.com/mrwuss/p21-api-documentation/blob/master/examples/python/recipes/order_line_change_supplier.py"><code>order_line_change_supplier.py</code></a> (run). Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/323">#323</a>. — <em>@mrwuss</em></li>
@@ -1828,6 +1838,8 @@
             <div class="toc">
 <ul>
 <li><a href="#p21-breaking-change-alerts">⚠ P21 Breaking-Change Alerts</a></li>
+<li><a href="#2026-12-14">2026-12-14</a></li>
+<li><a href="#2026-12-13">2026-12-13</a></li>
 <li><a href="#2026-12-08">2026-12-08</a></li>
 <li><a href="#2026-11-24">2026-11-24</a></li>
 <li><a href="#2026-11-18-v1312">2026-11-18 — v1.31.2</a></li>

@@ -281,7 +281,8 @@ Every task assumes you already have a token and (for Transaction/Interactive) th
 | Inventory write-off / adjustment | [recipe: inventory-adjustment](recipes/inventory-adjustment.md) · [12 § Inventory Adjustment](12-Production-Labor-API.md#inventory-adjustment-write-offs) |
 | Why COGS doesn't match the receipt | [12 § Cost Model](12-Production-Labor-API.md#cost-model-know-this-before-trusting-cogs) |
 | **Report labor actuals** — who did the work (`service_technician_uid`, not `created_by`), no work-performed date | [12 § Reading Labor Actuals](12-Production-Labor-API.md#reading-labor-actuals-and-production-order-columns) |
-| Make vs parts location, UD fields hidden from the API role, cancel a pick ticket, `qty_to_complete` pre-fill, reprints, linking an existing order to a sales line | [12 § Production Order Gotchas (Field-Verified)](12-Production-Labor-API.md#production-order-gotchas-field-verified) |
+| Make vs parts location, UD fields hidden from the API role, cancel a pick ticket, `qty_to_complete` pre-fill, reprints, linking an existing order to a sales line, an order stuck at `complete` `T` (*"may currently be edited by"*, missing from the PO Backorders tab) | [12 § Production Order Gotchas (Field-Verified)](12-Production-Labor-API.md#production-order-gotchas-field-verified) |
+| **Move a production order component's allocated stock to a sales order line** — the Components grid has no allocation column | [12 § Moving a Component's Allocation](12-Production-Labor-API.md#moving-a-components-allocation-to-a-sales-order-line) — unlink the component's PO link, `qty_per_assembly` to 0 (frees all of it), allocate the order line (`extd_info.allocated_qty`), then raise `qty_per_assembly` back; the raise re-allocates free stock, so allocate first |
 | **New assembled part** end to end (item → BOM → contract line → first production order) | [recipe: new-assembled-part](recipes/new-assembled-part.md) |
 
 ## Documents & reports (PDF)

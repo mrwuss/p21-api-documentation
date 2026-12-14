@@ -18,6 +18,10 @@ All notable changes to this documentation project are listed below, grouped by d
 
 ---
 
+## 2026-12-14
+
+- **docs:** **[Moving a component's allocation to a sales order line](12-Production-Labor-API.md#moving-a-components-allocation-to-a-sales-order-line)**, verified on play and production, 26.1.6004.0: the Production Order window's Components grid (`TABPAGE_18.components`) has no allocation column. Lowering `qty_per_assembly` to 0 frees all of the component's allocation, and raising it back re-allocates any free stock, so the order line is allocated (`TP_EXTDINFO.extd_info.allocated_qty`) between the two saves. A linked component refuses the edit, so the PO link comes off first. New [Edit locks](12-Production-Labor-API.md#production-order-gotchas-field-verified) gotcha: a production order left open in an interactive session can stay at `prod_order_hdr.complete` `T`, loads with *"may currently be edited by"*, and is missing from the PO's Backorders tab until a later save clears the lock. Closes [#331](https://github.com/mrwuss/p21-api-documentation/issues/331). — *@mrwuss*
+
 ## 2026-12-13
 
 - **docs:** **[`job_price_line` audit columns are stamped by order entry](02-OData-API.md#job_price_line-audit-columns-are-stamped-by-order-entry-and-commission_cost_calc_value-is-not-audited)**, verified via read-only 26.1 queries: entering a sales order line overwrites `job_price_line.date_last_modified` (to the millisecond) and `last_maintained_by` (with the order taker), whereas `price_page` maintenance columns are untouched by order entry; `job_price_line` has no `created_by` column (attribute via `audit_trail` saves on `key1_cd = 'job_price_hdr_uid'`); `commission_cost_calc_value` is not audited on `job_price_line` (`audit_trail` logs `price` only) and `price_page_audit_trail` is empty unless page auditing is enabled; `oe_line.commission_cost / oe_line.sales_cost` shifts with moving-average cost adjustments and is not a reliable multiplier history. Closes [#329](https://github.com/mrwuss/p21-api-documentation/issues/329). — *@mrwuss*
