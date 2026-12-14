@@ -3909,7 +3909,8 @@ Verified on 26.1.5940.0 (August 2026), and at scale across ~14,700 item-location
 - **`"OFF"` reverts cleanly**, and clears that auto-assigned bin back to NULL.
 - **Other-charge items are refused** — `Other charge items cannot track bins.` — as are subtotal/total pseudo-items. `inv_mast.other_charge_item = 'Y'` pre-filters the first group; there is no equivalent flag for the second, so those simply error out harmlessly.
 - **A different location's row can block the save.** `Required value missing for primary bin on row N` refers to another `invloclist` row on the same item, not the one being edited.
-- **Items with stock on hand deserve a decision, not a batch.** Turning on bin tracking where quantity already exists implies bin placement; exclude them and handle them individually.
+- **Items with stock on hand deserve a decision, not a batch.** The on-hand quantity goes into the bin the flip assigns. On a 26.1.6004.0 test tenant (December 2026), an item with 6 on hand, all 6 allocated, and no primary bin came out with `primary_bin` `0` and one `inv_bin` row: bin `0`, quantity 6, `qty_allocated` 6. Alex Westemeier saw the same on production: the on-hand landed in bin `0`. Plan where the stock goes before the flip, and exclude these items from a batch.
+- **Allocated stock blocks turning it off again.** `"OFF"` on that item was refused: *"Track bins cannot be turned off while this item has allocated quantity at this location."* The clean revert above holds only for a location with nothing allocated.
 - **Items that trip the ["Item Issues Detected" popup](#item-issues-detected-popup-root-cause-and-data-fix) fail here**, as they do for every Item write. The Interactive API answers that popup (`cb_1`); the Transaction API cannot.
 
 #### Item Window Element Map (Locations)
@@ -3972,6 +3973,7 @@ Whether the [Inventory REST API's `ProductGroupId` update](11-Inventory-REST-API
 
 > **Credit:** [Alex Westemeier](https://github.com/AWestemeier) — patterns and gotchas verified in production (July–August 2026).
 
+- **Supplier cost is written on the Supplier Detail tab.** Select the row on `TABPAGE_6.tp_6_dw_6` (keyed `supplier_id`), then send `cost` on `TABPAGE_7.tp_7_dw_7` with no keys, one supplier per transaction. A `supplier_id` the item does not carry is inserted as a new supplier row. See the [set-supplier-cost recipe](recipes/set-supplier-cost.md).
 - **A brand-new item can be created with one raw `Item` POST on 26.1.6004.0**, when the payload carries the units, a supplier, the location, the product group and the discount groups together. See [Creating a New Item in One `Item` POST](#creating-a-new-item-in-one-item-post). The [Inventory REST create](11-Inventory-REST-API.md#minimum-create-payload) is the other route, and the [Interactive `Item` window](04-Interactive-API.md#creating-an-item-in-the-item-window) a third.
 - **A soft-deleted item is terminal for the raw `Item` service — not just for a second `delete_flag=ON`.** Setting `delete_flag=ON` (`ValidValues: ["ON", "OFF"]`, column `inv_mast.delete_flag`) on an item succeeds the first time; OData then shows `delete_flag = 'Y'` and the row is still returned (soft delete, not hidden — same pattern as the [Customer salesrep grid](#customer-service-removing-a-salesrep-grid-row)). **Any** subsequent `Item`-service write against that item is then `Blocked` — not only a repeated `delete_flag=ON`, but an unrelated field like `item_desc` fails identically:
   ```

@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group">
-            <summary>Recipes <span class="nav-count">30</span></summary>
+            <summary>Recipes <span class="nav-count">31</span></summary>
             <ul class="nav-pages">
             <li><a href="recipes/README.html">Recipes Overview</a></li>
             <li><a href="recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -645,6 +645,7 @@
             <li><a href="recipes/record-labor-time.html">Record Labor Time on a Production Order</a></li>
             <li><a href="recipes/sales-order-to-invoice.html">Sales Order → Pick Ticket → Invoice</a></li>
             <li><a href="recipes/set-primary-bin-supplier.html">Set an Item's Primary Bin or Primary Supplier at a Location</a></li>
+            <li><a href="recipes/set-supplier-cost.html">Set a Supplier's Cost on an Item</a></li>
             <li><a href="recipes/update-contract-lines.html">Update Contract Lines</a></li>
             <li><a href="recipes/update-order-lines.html">Modify an Existing Sales Order</a></li>
             <li><a href="recipes/update-supplier-contact.html">Update Supplier Contact Info (Email / Central Phone)</a></li>
@@ -5695,7 +5696,8 @@ successfully. Do you want to continue to retrieve? [Response: No]
 <li><strong><code>"OFF"</code> reverts cleanly</strong>, and clears that auto-assigned bin back to NULL.</li>
 <li><strong>Other-charge items are refused</strong> — <code>Other charge items cannot track bins.</code> — as are subtotal/total pseudo-items. <code>inv_mast.other_charge_item = 'Y'</code> pre-filters the first group; there is no equivalent flag for the second, so those simply error out harmlessly.</li>
 <li><strong>A different location's row can block the save.</strong> <code>Required value missing for primary bin on row N</code> refers to another <code>invloclist</code> row on the same item, not the one being edited.</li>
-<li><strong>Items with stock on hand deserve a decision, not a batch.</strong> Turning on bin tracking where quantity already exists implies bin placement; exclude them and handle them individually.</li>
+<li><strong>Items with stock on hand deserve a decision, not a batch.</strong> The on-hand quantity goes into the bin the flip assigns. On a 26.1.6004.0 test tenant (December 2026), an item with 6 on hand, all 6 allocated, and no primary bin came out with <code>primary_bin</code> <code>0</code> and one <code>inv_bin</code> row: bin <code>0</code>, quantity 6, <code>qty_allocated</code> 6. Alex Westemeier saw the same on production: the on-hand landed in bin <code>0</code>. Plan where the stock goes before the flip, and exclude these items from a batch.</li>
+<li><strong>Allocated stock blocks turning it off again.</strong> <code>"OFF"</code> on that item was refused: <em>"Track bins cannot be turned off while this item has allocated quantity at this location."</em> The clean revert above holds only for a location with nothing allocated.</li>
 <li><strong>Items that trip the <a href="#item-issues-detected-popup-root-cause-and-data-fix">"Item Issues Detected" popup</a> fail here</strong>, as they do for every Item write. The Interactive API answers that popup (<code>cb_1</code>); the Transaction API cannot.</li>
 </ul>
 <h4 id="item-window-element-map-locations">Item Window Element Map (Locations)</h4>
@@ -5804,6 +5806,7 @@ successfully. Do you want to continue to retrieve? [Response: No]
 <p><strong>Credit:</strong> <a href="https://github.com/AWestemeier">Alex Westemeier</a> — patterns and gotchas verified in production (July–August 2026).</p>
 </blockquote>
 <ul>
+<li><strong>Supplier cost is written on the Supplier Detail tab.</strong> Select the row on <code>TABPAGE_6.tp_6_dw_6</code> (keyed <code>supplier_id</code>), then send <code>cost</code> on <code>TABPAGE_7.tp_7_dw_7</code> with no keys, one supplier per transaction. A <code>supplier_id</code> the item does not carry is inserted as a new supplier row. See the <a href="recipes/set-supplier-cost.html">set-supplier-cost recipe</a>.</li>
 <li><strong>A brand-new item can be created with one raw <code>Item</code> POST on 26.1.6004.0</strong>, when the payload carries the units, a supplier, the location, the product group and the discount groups together. See <a href="#creating-a-new-item-in-one-item-post">Creating a New Item in One <code>Item</code> POST</a>. The <a href="11-Inventory-REST-API.html#minimum-create-payload">Inventory REST create</a> is the other route, and the <a href="04-Interactive-API.html#creating-an-item-in-the-item-window">Interactive <code>Item</code> window</a> a third.</li>
 <li><strong>A soft-deleted item is terminal for the raw <code>Item</code> service — not just for a second <code>delete_flag=ON</code>.</strong> Setting <code>delete_flag=ON</code> (<code>ValidValues: ["ON", "OFF"]</code>, column <code>inv_mast.delete_flag</code>) on an item succeeds the first time; OData then shows <code>delete_flag = 'Y'</code> and the row is still returned (soft delete, not hidden — same pattern as the <a href="#customer-service-removing-a-salesrep-grid-row">Customer salesrep grid</a>). <strong>Any</strong> subsequent <code>Item</code>-service write against that item is then <code>Blocked</code> — not only a repeated <code>delete_flag=ON</code>, but an unrelated field like <code>item_desc</code> fails identically:
   <code>Null filter expression passed to of_Retrieve for Discount Group.

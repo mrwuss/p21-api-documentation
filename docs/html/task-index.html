@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group">
-            <summary>Recipes <span class="nav-count">30</span></summary>
+            <summary>Recipes <span class="nav-count">31</span></summary>
             <ul class="nav-pages">
             <li><a href="recipes/README.html">Recipes Overview</a></li>
             <li><a href="recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -645,6 +645,7 @@
             <li><a href="recipes/record-labor-time.html">Record Labor Time on a Production Order</a></li>
             <li><a href="recipes/sales-order-to-invoice.html">Sales Order → Pick Ticket → Invoice</a></li>
             <li><a href="recipes/set-primary-bin-supplier.html">Set an Item's Primary Bin or Primary Supplier at a Location</a></li>
+            <li><a href="recipes/set-supplier-cost.html">Set a Supplier's Cost on an Item</a></li>
             <li><a href="recipes/update-contract-lines.html">Update Contract Lines</a></li>
             <li><a href="recipes/update-order-lines.html">Modify an Existing Sales Order</a></li>
             <li><a href="recipes/update-supplier-contact.html">Update Supplier Contact Info (Email / Central Phone)</a></li>
@@ -1346,9 +1347,14 @@
 <td><a href="03-Transaction-API.html#adding-a-location-supplier-row-the-prerequisite-insert">03 § Adding a Location Supplier Row</a></td>
 </tr>
 <tr>
-<td>Item: <strong>enable bin tracking</strong> at a location (<code>track_bins</code>, and the bin it auto-assigns)</td>
+<td>Item: <strong>enable bin tracking</strong> at a location (<code>track_bins</code>, the bin it auto-assigns, where existing on-hand goes, and why <code>OFF</code> is refused while stock is allocated)</td>
 <td>—</td>
 <td><a href="03-Transaction-API.html#enabling-bin-tracking-at-a-location-track_bins">03 § Enabling Bin Tracking</a></td>
+</tr>
+<tr>
+<td>Item: <strong>set a supplier's cost</strong> (<code>inventory_supplier.cost</code>, Supplier Detail tab)</td>
+<td><a href="recipes/set-supplier-cost.html">set-supplier-cost</a></td>
+<td><a href="03-Transaction-API.html#item-service-gotchas">03 § Item Service Gotchas</a></td>
 </tr>
 <tr>
 <td>Item: <strong>change a location's product group</strong> without losing its GL / revenue / COS accounts</td>
