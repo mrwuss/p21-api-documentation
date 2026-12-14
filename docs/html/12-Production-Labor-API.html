@@ -699,6 +699,7 @@
 <li><a href="#cost-model-know-this-before-trusting-cogs">Cost Model — Know This Before Trusting COGS</a></li>
 <li><a href="#component-cost-read-inventory_cost-not-unit_cost">Component cost: read inventory_cost, not unit_cost</a></li>
 <li><a href="#production-order-gotchas-field-verified">Production Order Gotchas (Field-Verified)</a></li>
+<li><a href="#moving-a-components-allocation-to-a-sales-order-line">Moving a Component's Allocation to a Sales Order Line</a></li>
 <li><a href="#key-tables">Key Tables</a></li>
 <li><a href="#reading-labor-actuals-and-production-order-columns">Reading Labor Actuals and Production Order Columns</a></li>
 </ul>
@@ -1329,6 +1330,7 @@
 </tr>
 </tbody>
 </table></div>
+<p>The grid has no allocation column. To release or move a component's allocation, change <code>qty_per_assembly</code>: see <a href="#moving-a-components-allocation-to-a-sales-order-line">Moving a Component's Allocation to a Sales Order Line</a>.</p>
 <h4 id="4-tp_labortp_labor-list-labor-entries">4. <code>TP_LABOR.tp_labor</code> (List) -- Labor Entries</h4>
 <p>Labor lines recorded against the production order:</p>
 <div class="table-wrap"><table>
@@ -2003,6 +2005,78 @@
 <ul>
 <li><strong>Link an existing production order to a sales order line with the Interactive API.</strong> On the <code>ProductionOrder</code> window's Transactions To Assign tab, run the datawindow's right-click tool <code>m_retrieveotheropentransactions</code> ("Retrieve Other Open Transactions"), tick <code>assigned</code> on the sales-order row, and save. The hidden <code>retrieve_open_transactions</code> column is not the control: it is a constant (<code>'Y'</code>) in the tab's <code>SELECT</code> and stayed disabled on both roles tested (API-only and all-permissions), and a Transaction row keyed <code>trans_number</code> + <code>customer_id</code> fails <em>"Object reference not set"</em>. The save writes one <code>prod_order_line_link</code> row (<code>trans_type</code> <code>O</code>, <code>row_status_flag</code> <code>O</code>, <code>transaction_uid</code> = the sales line's <code>oe_line_uid</code>); <code>oe_line</code> is unchanged. Verified on play 26.1.5950.0 (2026-10-17). Full call sequence and complete Python and C# programs: <a href="recipes/link-production-order.html">link-production-order</a>. A plain (<code>assembly = 'N'</code>) sales line still cannot be switched to disposition <code>P</code> afterwards, so enter the line as a production-order assembly first.</li>
 </ul>
+<p><strong>Edit locks</strong></p>
+<ul>
+<li><strong>An order left open in an interactive session can keep its edit lock.</strong> While the lock stands, <code>prod_order_hdr.complete</code> reads <code>T</code>. Loading the order in the <code>ProductionOrder</code> window raises a <code>w_message</code>, <em>"... may currently be edited by USER"</em>. Answer Yes (<code>cb_1</code>) only when the named user is your own API user and nobody has the order open: the same prompt guards a live edit by someone else. The PurchaseOrder window's Backorders tab (<code>links_for_po</code>) omits that order's component row while the lock stands, so a component link cannot be found or changed there. The next save of the order through the window clears the lock. Seen on 26.1.6004.0 (December 2026), on an order an interactive session had left open (<a href="https://github.com/mrwuss/p21-api-documentation/issues/331">#331</a>).</li>
+</ul>
+<h3 id="moving-a-components-allocation-to-a-sales-order-line">Moving a Component's Allocation to a Sales Order Line</h3>
+<p>A production order's component holds stock that a sales order line needs. The Components grid (<code>TABPAGE_18.components</code>) has no allocation column, so you release the allocation through <code>qty_per_assembly</code> instead. Four saves, in this order:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Window</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>PurchaseOrder</code>, the PO line's Backorders tab</td>
+<td>The component's <code>PR ORD</code> row: <code>linked_qty</code> to <code>0</code>, then save. Skip this step if the component has no PO link.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ProductionOrder</code>, <code>TABPAGE_18.components</code></td>
+<td>The component's <code>qty_per_assembly</code> to <code>0</code>, then save. This frees <strong>all</strong> of the component's allocation.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Order</code>, <code>TP_EXTDINFO.extd_info</code></td>
+<td>Select the line on <code>TP_ITEMS.items</code>, set <code>allocated_qty</code> to the quantity to take, then save. The order must be approved, and the quantity must fit the location's free stock (on hand less allocated).</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>ProductionOrder</code>, <code>TABPAGE_18.components</code></td>
+<td><code>qty_per_assembly</code> back to its old value, then save.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Why the order matters:</p>
+<ul>
+<li><strong>Step 1 comes first</strong> because a component with any live PO link refuses every <code>qty_per_assembly</code> edit, up or down, with <em>"This component has linked PO or Transfer lines.  You can not edit this information."</em> (<a href="04-Interactive-API.html#po-line-links-to-backorders-production-order-components-and-sales-orders">04 § PO Line Links to Backorders</a>).</li>
+<li><strong>Step 3 comes before step 4</strong> because raising <code>qty_per_assembly</code> re-allocates any free stock to the component. Raise it first and the component takes the stock back before the order line can.</li>
+<li>After step 4 the component shows its full <code>qty_per_assembly</code> and <code>qty_requested</code> again, with only what free stock was left allocated. If it had a PO link, relink it in the PurchaseOrder window (<code>PR ORD</code> row <code>linked_qty</code> back up), as in <a href="04-Interactive-API.html#moving-part-of-a-link-off-a-component">Moving part of a link off a component</a>.</li>
+</ul>
+<p>Find the component row on <code>TABPAGE_18.components</code> by <code>item_id_service_labor_id</code> (the item ID) and <code>source_location_id</code>, and stop unless exactly one row matches (an order can carry the same item at the same location twice). Select it with <code>PUT /v2/row</code>, and change <code>qty_per_assembly</code> with <code>PUT /v2/change</code>. Read the grid back before the save: a refused edit leaves the old value. A save of the <code>ProductionOrder</code> window can raise <code>w_message</code> prompts (an uncosted component raises one); answer each one you expect, and stop on any other.</p>
+<p>Verified on 26.1.6004.0, December 2026 (<a href="https://github.com/mrwuss/p21-api-documentation/issues/331">#331</a>), each step read back over SQL:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Play: step 2 alone, a component with <code>qty_per_assembly</code> 3 and 1 allocated</td>
+<td><code>qty_allocated</code> 1</td>
+<td><code>qty_per_assembly</code> 0, <code>qty_allocated</code> 0</td>
+</tr>
+<tr>
+<td>Play: step 4 alone, the same component 0 to 3, with that 1 still free</td>
+<td><code>qty_allocated</code> 0</td>
+<td><code>qty_per_assembly</code> 3, <code>qty_allocated</code> 1 (the freed piece came back)</td>
+</tr>
+<tr>
+<td>Production: all four steps, a build-to-stock component (<code>qty_per_assembly</code> 4, 2 allocated, 4 linked to a PO line) and two approved sales order lines of 1 for the same item, each linked to the same PO line (<code>REG</code> rows, unlinked in the step 1 save), location free stock 0</td>
+<td>order lines <code>qty_allocated</code> 0</td>
+<td>order lines <code>qty_allocated</code> 1 each; component <code>qty_per_assembly</code> 4, <code>qty_allocated</code> 0, PO link back at 4 (<code>prod_ord_line_po</code> <code>702</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>On production the stock reached the order lines only because step 3 ran before step 4: the component was raised back with no free stock left, so it took none.</p>
 <h3 id="key-tables">Key Tables</h3>
 <p><code>assembly_hdr</code> / <code>assembly_line</code> (BOM + behavior flags) · <code>oe_hdr</code> / <code>oe_line</code> (<code>assembly</code> B/N/P/S) · <code>prod_order_line_link</code> · <code>prod_order_hdr</code> / <code>prod_order_line</code> / <code>prod_order_line_component</code> · <code>prod_pick_ticket_hdr</code> / <code>prod_pick_ticket_detail</code> · <code>oe_pick_ticket</code> · <code>prod_order_line_comp_labor</code> · <code>invoice_hdr</code> / <code>invoice_line</code> · <code>inv_loc</code> (min/max, moving average, primary bin) · <code>inv_tran</code> (<code>PROP</code> receipt / <code>WO</code> ship).</p>
 <h3 id="reading-labor-actuals-and-production-order-columns">Reading Labor Actuals and Production Order Columns</h3>
@@ -2845,6 +2919,7 @@
 <li><a href="#cost-model-know-this-before-trusting-cogs">Cost Model — Know This Before Trusting COGS</a></li>
 <li><a href="#component-cost-read-inventory_cost-not-unit_cost">Component cost: read inventory_cost, not unit_cost</a></li>
 <li><a href="#production-order-gotchas-field-verified">Production Order Gotchas (Field-Verified)</a></li>
+<li><a href="#moving-a-components-allocation-to-a-sales-order-line">Moving a Component's Allocation to a Sales Order Line</a></li>
 <li><a href="#key-tables">Key Tables</a></li>
 <li><a href="#reading-labor-actuals-and-production-order-columns">Reading Labor Actuals and Production Order Columns</a></li>
 </ul>

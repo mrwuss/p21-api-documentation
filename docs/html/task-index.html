@@ -877,6 +877,10 @@
 <td><a href="02-OData-API.html#column-names-that-trip-queries">02 § Column names that trip queries</a></td>
 </tr>
 <tr>
+<td>Who created or edited a <strong>job contract line</strong> (<code>last_maintained_by</code>, <code>commission_cost_calc_value</code> audit)</td>
+<td><a href="02-OData-API.html#job_price_line-audit-columns-are-stamped-by-order-entry-and-commission_cost_calc_value-is-not-audited">02 § <code>job_price_line</code> audit columns</a> — order entry overwrites <code>last_maintained_by</code> / <code>date_last_modified</code>; <code>commission_cost_calc_value</code> is not audited</td>
+</tr>
+<tr>
 <td><strong>Kit / assembly margin</strong> looks negative, or kit cost is counted twice</td>
 <td><a href="02-OData-API.html#kit-and-assembly-lines-parent-cost-ignores-rebates-and-component-lines-carry-cogs-too">02 § Kit and assembly lines</a> — parent <code>commission_cost</code> is pre-rebate; <code>invoice_line_uid_parent</code> ≠ 0 marks component lines</td>
 </tr>
@@ -1797,8 +1801,12 @@
 <td><a href="12-Production-Labor-API.html#reading-labor-actuals-and-production-order-columns">12 § Reading Labor Actuals</a></td>
 </tr>
 <tr>
-<td>Make vs parts location, UD fields hidden from the API role, cancel a pick ticket, <code>qty_to_complete</code> pre-fill, reprints, linking an existing order to a sales line</td>
+<td>Make vs parts location, UD fields hidden from the API role, cancel a pick ticket, <code>qty_to_complete</code> pre-fill, reprints, linking an existing order to a sales line, an order stuck at <code>complete</code> <code>T</code> (<em>"may currently be edited by"</em>, missing from the PO Backorders tab)</td>
 <td><a href="12-Production-Labor-API.html#production-order-gotchas-field-verified">12 § Production Order Gotchas (Field-Verified)</a></td>
+</tr>
+<tr>
+<td><strong>Move a production order component's allocated stock to a sales order line</strong> — the Components grid has no allocation column</td>
+<td><a href="12-Production-Labor-API.html#moving-a-components-allocation-to-a-sales-order-line">12 § Moving a Component's Allocation</a> — unlink the component's PO link, <code>qty_per_assembly</code> to 0 (frees all of it), allocate the order line (<code>extd_info.allocated_qty</code>), then raise <code>qty_per_assembly</code> back; the raise re-allocates free stock, so allocate first</td>
 </tr>
 <tr>
 <td><strong>New assembled part</strong> end to end (item → BOM → contract line → first production order)</td>

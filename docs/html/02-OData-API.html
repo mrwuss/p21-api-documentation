@@ -2571,6 +2571,34 @@ inv_mast         $filter=inv_mast_uid eq {im_uid}          → item_id
 <blockquote>
 <p><strong>Credit:</strong> <em>@mrwuss</em> — the adjustment, dropdown-label and column-name findings verified against production 26.1 reads, June to October 2026 (<a href="https://github.com/mrwuss/p21-api-documentation/issues/185">#185</a>).</p>
 </blockquote>
+<h4 id="job_price_line-audit-columns-are-stamped-by-order-entry-and-commission_cost_calc_value-is-not-audited"><code>job_price_line</code> audit columns are stamped by order entry (and <code>commission_cost_calc_value</code> is not audited)</h4>
+<p>When investigating who created or changed a commission cost multiplier (<code>commission_cost_calc_value</code>) on job contracts or sales price pages, four table behaviors mislead naive queries:</p>
+<ol>
+<li><strong>Order entry overwrites <code>job_price_line</code> maintenance columns.</strong> Entering a sales order line against a job contract line stamps <code>job_price_line.date_last_modified</code> (matching <code>oe_line.date_created</code> to the millisecond) and <code>job_price_line.last_maintained_by</code> (with the order taker). Those columns therefore reflect the last person who placed an order against the line, not who edited the contract line. <code>price_page.date_last_modified</code> and <code>price_page.last_maintained_by</code> are <strong>not</strong> stamped by order entry.</li>
+<li><strong><code>job_price_line</code> has no <code>created_by</code> column.</strong> Unlike <code>price_page.created_by</code>, job contract lines do not store who added the row. To attribute new contract lines when <code>date_last_modified</code> has moved, query <code>audit_trail</code> for saves against the contract header (<code>key1_cd = 'job_price_hdr_uid'</code> and <code>key1_value = '&lt;job_price_hdr_uid&gt;'</code>) on the line's <code>date_created</code>.</li>
+<li><strong><code>commission_cost_calc_value</code> is not audited.</strong> <code>audit_trail</code> for <code>job_price_line</code> logs <code>price</code> changes only — never <code>commission_cost_calc_value</code>. <code>price_page_audit_trail</code> defines <code>commission_cost_calc_value_old</code> / <code>commission_cost_calc_value_new</code> columns, but holds no rows unless price-page auditing is enabled.</li>
+<li><strong><code>oe_line.commission_cost / oe_line.sales_cost</code> is not a reliable multiplier history.</strong> Landed-cost or freight add-ons entering moving-average cost shift <code>oe_line.sales_cost</code> between orders, so the ratio on <code>oe_line</code> can change even when <code>oe_line.commission_cost</code> and the underlying contract or page multiplier stayed unchanged.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="c1">-- Check whether a contract line&#39;s date_last_modified was stamped by order entry</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">lines_checked</span><span class="p">,</span>
+<span class="w">       </span><span class="k">SUM</span><span class="p">(</span><span class="k">CASE</span><span class="w"> </span><span class="k">WHEN</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">           </span><span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">oe_line</span><span class="w"> </span><span class="n">ol</span>
+<span class="w">           </span><span class="k">WHERE</span><span class="w"> </span><span class="n">ol</span><span class="p">.</span><span class="n">job_price_line_uid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="n">job_price_line_uid</span>
+<span class="w">             </span><span class="k">AND</span><span class="w"> </span><span class="n">ol</span><span class="p">.</span><span class="n">date_created</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="n">date_last_modified</span>
+<span class="w">       </span><span class="p">)</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">END</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">stamped_by_order_entry</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">job_price_line</span><span class="w"> </span><span class="n">l</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="n">row_status_flag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">704</span><span class="p">;</span>
+
+<span class="c1">-- Attribute contract saves on a line&#39;s creation date via audit_trail</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">DISTINCT</span><span class="w"> </span><span class="n">key1_value</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">job_price_hdr_uid</span><span class="p">,</span><span class="w"> </span><span class="k">CONVERT</span><span class="p">(</span><span class="nb">date</span><span class="p">,</span><span class="w"> </span><span class="n">date_created</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">saved_date</span><span class="p">,</span><span class="w"> </span><span class="n">created_by</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">audit_trail</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">key1_cd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;job_price_hdr_uid&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">key1_value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;&lt;job_price_hdr_uid&gt;&#39;</span><span class="p">;</span>
+</code></pre></div>
+
+<blockquote>
+<p><strong>Credit:</strong> <em>@mrwuss</em> — verified via read-only 26.1 queries, December 2026 (<a href="https://github.com/mrwuss/p21-api-documentation/issues/329">#329</a>).</p>
+</blockquote>
 <h2 id="data-type-formatting">Data Type Formatting</h2>
 <div class="table-wrap"><table>
 <thead>

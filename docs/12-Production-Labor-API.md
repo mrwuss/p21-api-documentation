@@ -335,6 +335,8 @@ Bill of materials for the production order:
 | `technician_id` | Char | Assigned technician |
 | `operation_sequence` | Long | Operation sequence order |
 
+The grid has no allocation column. To release or move a component's allocation, change `qty_per_assembly`: see [Moving a Component's Allocation to a Sales Order Line](#moving-a-components-allocation-to-a-sales-order-line).
+
 #### 4. `TP_LABOR.tp_labor` (List) -- Labor Entries
 
 Labor lines recorded against the production order:
@@ -759,6 +761,39 @@ Learned running production orders at volume through the API. Credit [Alex Westem
 **Linking**
 
 - **Link an existing production order to a sales order line with the Interactive API.** On the `ProductionOrder` window's Transactions To Assign tab, run the datawindow's right-click tool `m_retrieveotheropentransactions` ("Retrieve Other Open Transactions"), tick `assigned` on the sales-order row, and save. The hidden `retrieve_open_transactions` column is not the control: it is a constant (`'Y'`) in the tab's `SELECT` and stayed disabled on both roles tested (API-only and all-permissions), and a Transaction row keyed `trans_number` + `customer_id` fails *"Object reference not set"*. The save writes one `prod_order_line_link` row (`trans_type` `O`, `row_status_flag` `O`, `transaction_uid` = the sales line's `oe_line_uid`); `oe_line` is unchanged. Verified on play 26.1.5950.0 (2026-10-17). Full call sequence and complete Python and C# programs: [link-production-order](recipes/link-production-order.md). A plain (`assembly = 'N'`) sales line still cannot be switched to disposition `P` afterwards, so enter the line as a production-order assembly first.
+
+**Edit locks**
+
+- **An order left open in an interactive session can keep its edit lock.** While the lock stands, `prod_order_hdr.complete` reads `T`. Loading the order in the `ProductionOrder` window raises a `w_message`, *"... may currently be edited by USER"*. Answer Yes (`cb_1`) only when the named user is your own API user and nobody has the order open: the same prompt guards a live edit by someone else. The PurchaseOrder window's Backorders tab (`links_for_po`) omits that order's component row while the lock stands, so a component link cannot be found or changed there. The next save of the order through the window clears the lock. Seen on 26.1.6004.0 (December 2026), on an order an interactive session had left open ([#331](https://github.com/mrwuss/p21-api-documentation/issues/331)).
+
+### Moving a Component's Allocation to a Sales Order Line
+
+A production order's component holds stock that a sales order line needs. The Components grid (`TABPAGE_18.components`) has no allocation column, so you release the allocation through `qty_per_assembly` instead. Four saves, in this order:
+
+| Step | Window | Change |
+|---|---|---|
+| 1 | `PurchaseOrder`, the PO line's Backorders tab | The component's `PR ORD` row: `linked_qty` to `0`, then save. Skip this step if the component has no PO link. |
+| 2 | `ProductionOrder`, `TABPAGE_18.components` | The component's `qty_per_assembly` to `0`, then save. This frees **all** of the component's allocation. |
+| 3 | `Order`, `TP_EXTDINFO.extd_info` | Select the line on `TP_ITEMS.items`, set `allocated_qty` to the quantity to take, then save. The order must be approved, and the quantity must fit the location's free stock (on hand less allocated). |
+| 4 | `ProductionOrder`, `TABPAGE_18.components` | `qty_per_assembly` back to its old value, then save. |
+
+Why the order matters:
+
+- **Step 1 comes first** because a component with any live PO link refuses every `qty_per_assembly` edit, up or down, with *"This component has linked PO or Transfer lines.  You can not edit this information."* ([04 § PO Line Links to Backorders](04-Interactive-API.md#po-line-links-to-backorders-production-order-components-and-sales-orders)).
+- **Step 3 comes before step 4** because raising `qty_per_assembly` re-allocates any free stock to the component. Raise it first and the component takes the stock back before the order line can.
+- After step 4 the component shows its full `qty_per_assembly` and `qty_requested` again, with only what free stock was left allocated. If it had a PO link, relink it in the PurchaseOrder window (`PR ORD` row `linked_qty` back up), as in [Moving part of a link off a component](04-Interactive-API.md#moving-part-of-a-link-off-a-component).
+
+Find the component row on `TABPAGE_18.components` by `item_id_service_labor_id` (the item ID) and `source_location_id`, and stop unless exactly one row matches (an order can carry the same item at the same location twice). Select it with `PUT /v2/row`, and change `qty_per_assembly` with `PUT /v2/change`. Read the grid back before the save: a refused edit leaves the old value. A save of the `ProductionOrder` window can raise `w_message` prompts (an uncosted component raises one); answer each one you expect, and stop on any other.
+
+Verified on 26.1.6004.0, December 2026 ([#331](https://github.com/mrwuss/p21-api-documentation/issues/331)), each step read back over SQL:
+
+| Run | Before | After |
+|---|---|---|
+| Play: step 2 alone, a component with `qty_per_assembly` 3 and 1 allocated | `qty_allocated` 1 | `qty_per_assembly` 0, `qty_allocated` 0 |
+| Play: step 4 alone, the same component 0 to 3, with that 1 still free | `qty_allocated` 0 | `qty_per_assembly` 3, `qty_allocated` 1 (the freed piece came back) |
+| Production: all four steps, a build-to-stock component (`qty_per_assembly` 4, 2 allocated, 4 linked to a PO line) and two approved sales order lines of 1 for the same item, each linked to the same PO line (`REG` rows, unlinked in the step 1 save), location free stock 0 | order lines `qty_allocated` 0 | order lines `qty_allocated` 1 each; component `qty_per_assembly` 4, `qty_allocated` 0, PO link back at 4 (`prod_ord_line_po` `702`) |
+
+On production the stock reached the order lines only because step 3 ran before step 4: the component was raised back with no free stock left, so it took none.
 
 ### Key Tables
 
