@@ -60,6 +60,7 @@ Every task assumes you already have a token and (for Transaction/Interactive) th
 | Value **inventory adjustments** — `inv_adj_line.cost` is 0 | [02 § `inv_adj_line.cost` is 0](02-OData-API.md#inv_adj_linecost-is-0-on-lines-valued-at-moving-average) — use `inv_tran.unit_cost_amt`; net both directions |
 | Show the **label** of a user-defined dropdown value | [02 § User-defined dropdown labels](02-OData-API.md#user-defined-dropdown-labels-are-in-extensibility_dropdown_value-not-on-the-row) — `extensibility_dropdown_value`, not `code_p21` |
 | A column you're sure exists 404s (`qty_completed`, `line_number`, `prod_order_hdr.location_id`) | [02 § Column names that trip queries](02-OData-API.md#column-names-that-trip-queries) |
+| Who created or edited a **job contract line** (`last_maintained_by`, `commission_cost_calc_value` audit) | [02 § `job_price_line` audit columns](02-OData-API.md#job_price_line-audit-columns-are-stamped-by-order-entry-and-commission_cost_calc_value-is-not-audited) — order entry overwrites `last_maintained_by` / `date_last_modified`; `commission_cost_calc_value` is not audited |
 | **Kit / assembly margin** looks negative, or kit cost is counted twice | [02 § Kit and assembly lines](02-OData-API.md#kit-and-assembly-lines-parent-cost-ignores-rebates-and-component-lines-carry-cogs-too) — parent `commission_cost` is pre-rebate; `invoice_line_uid_parent` ≠ 0 marks component lines |
 
 ## Create / update records (Transaction API)
