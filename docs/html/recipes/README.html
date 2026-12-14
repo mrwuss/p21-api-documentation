@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group" open>
-            <summary>Recipes <span class="nav-count">33</span></summary>
+            <summary>Recipes <span class="nav-count">34</span></summary>
             <ul class="nav-pages">
             <li class="active"><a href="../recipes/README.html">Recipes Overview</a></li>
             <li><a href="../recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -648,6 +648,7 @@
             <li><a href="../recipes/sales-order-to-invoice.html">Sales Order → Pick Ticket → Invoice</a></li>
             <li><a href="../recipes/set-primary-bin-supplier.html">Set an Item's Primary Bin or Primary Supplier at a Location</a></li>
             <li><a href="../recipes/set-supplier-cost.html">Set a Supplier's Cost on an Item</a></li>
+            <li><a href="../recipes/stock-transfer.html">Move Stock Between Locations with a Transfer</a></li>
             <li><a href="../recipes/update-contract-lines.html">Update Contract Lines</a></li>
             <li><a href="../recipes/update-order-lines.html">Modify an Existing Sales Order</a></li>
             <li><a href="../recipes/update-supplier-contact.html">Update Supplier Contact Info (Email / Central Phone)</a></li>
@@ -720,6 +721,11 @@
 <td><a href="move-stock-between-bins.html">move-stock-between-bins</a></td>
 <td>Move stock from one bin to another at a location (allocated stock and the pick ticket's bins follow once free stock runs out)</td>
 <td>Transaction (<code>BinInventoryMovement</code>)</td>
+</tr>
+<tr>
+<td><a href="stock-transfer.html">stock-transfer</a></td>
+<td>Move stock between locations: create a transfer, print it, ship it, print the packing list, receive it</td>
+<td>Transaction (<code>Transfer</code>, <code>TransferShipping</code>, <code>TransferReceipt</code>) + PDF reports</td>
 </tr>
 <tr>
 <td><a href="set-primary-bin-supplier.html">set-primary-bin-supplier</a></td>
