@@ -764,7 +764,7 @@ Learned running production orders at volume through the API. Credit [Alex Westem
 
 **Edit locks**
 
-- **An order left open in an interactive session can keep its edit lock.** While the lock stands, `prod_order_hdr.complete` reads `T`. Loading the order in the `ProductionOrder` window raises a `w_message`, *"... may currently be edited by USER"*; answer Yes (`cb_1`) to continue. The PurchaseOrder window's Backorders tab (`links_for_po`) omits that order's component row while the lock stands, so a component link cannot be found or changed there. The next save of the order through the window clears the lock. Seen on 26.1.6004.0 (December 2026), on an order an interactive session had left open ([#331](https://github.com/mrwuss/p21-api-documentation/issues/331)).
+- **An order left open in an interactive session can keep its edit lock.** While the lock stands, `prod_order_hdr.complete` reads `T`. Loading the order in the `ProductionOrder` window raises a `w_message`, *"... may currently be edited by USER"*. Answer Yes (`cb_1`) only when the named user is your own API user and nobody has the order open: the same prompt guards a live edit by someone else. The PurchaseOrder window's Backorders tab (`links_for_po`) omits that order's component row while the lock stands, so a component link cannot be found or changed there. The next save of the order through the window clears the lock. Seen on 26.1.6004.0 (December 2026), on an order an interactive session had left open ([#331](https://github.com/mrwuss/p21-api-documentation/issues/331)).
 
 ### Moving a Component's Allocation to a Sales Order Line
 
@@ -783,7 +783,7 @@ Why the order matters:
 - **Step 3 comes before step 4** because raising `qty_per_assembly` re-allocates any free stock to the component. Raise it first and the component takes the stock back before the order line can.
 - After step 4 the component shows its full `qty_per_assembly` and `qty_requested` again, with only what free stock was left allocated. If it had a PO link, relink it in the PurchaseOrder window (`PR ORD` row `linked_qty` back up), as in [Moving part of a link off a component](04-Interactive-API.md#moving-part-of-a-link-off-a-component).
 
-Find the component row on `TABPAGE_18.components` by `item_id_service_labor_id` (the item ID) and `source_location_id`, select it with `PUT /v2/row`, and change `qty_per_assembly` with `PUT /v2/change`. Read the grid back before the save: a refused edit leaves the old value. A save of the `ProductionOrder` window can raise `w_message` prompts (an uncosted component raises one); answer each one you expect, and stop on any other.
+Find the component row on `TABPAGE_18.components` by `item_id_service_labor_id` (the item ID) and `source_location_id`, and stop unless exactly one row matches (an order can carry the same item at the same location twice). Select it with `PUT /v2/row`, and change `qty_per_assembly` with `PUT /v2/change`. Read the grid back before the save: a refused edit leaves the old value. A save of the `ProductionOrder` window can raise `w_message` prompts (an uncosted component raises one); answer each one you expect, and stop on any other.
 
 Verified on 26.1.6004.0, December 2026 ([#331](https://github.com/mrwuss/p21-api-documentation/issues/331)), each step read back over SQL:
 
