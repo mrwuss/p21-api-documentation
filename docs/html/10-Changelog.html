@@ -617,7 +617,7 @@
             </ul>
         </details>
         <details class="nav-group">
-            <summary>Recipes <span class="nav-count">30</span></summary>
+            <summary>Recipes <span class="nav-count">31</span></summary>
             <ul class="nav-pages">
             <li><a href="recipes/README.html">Recipes Overview</a></li>
             <li><a href="recipes/ar-aging.html">Age Open AR on Each Invoice's Own Terms</a></li>
@@ -645,6 +645,7 @@
             <li><a href="recipes/record-labor-time.html">Record Labor Time on a Production Order</a></li>
             <li><a href="recipes/sales-order-to-invoice.html">Sales Order → Pick Ticket → Invoice</a></li>
             <li><a href="recipes/set-primary-bin-supplier.html">Set an Item's Primary Bin or Primary Supplier at a Location</a></li>
+            <li><a href="recipes/set-supplier-cost.html">Set a Supplier's Cost on an Item</a></li>
             <li><a href="recipes/update-contract-lines.html">Update Contract Lines</a></li>
             <li><a href="recipes/update-order-lines.html">Modify an Existing Sales Order</a></li>
             <li><a href="recipes/update-supplier-contact.html">Update Supplier Contact Info (Email / Central Phone)</a></li>
@@ -781,6 +782,7 @@
 <hr />
 <h2 id="2026-12-14">2026-12-14</h2>
 <ul>
+<li><strong>docs:</strong> <strong><a href="recipes/set-supplier-cost.html">Set a supplier's cost on an item</a></strong> — new recipe, Python and C#, both run on a 26.1.6004.0 test tenant: select the row on the Supplier List (<code>TABPAGE_6.tp_6_dw_6</code>), send <code>cost</code> on Supplier Detail (<code>TABPAGE_7.tp_7_dw_7</code>, no keys), one supplier per transaction. A supplier the item does not carry is <strong>inserted</strong> with <code>Succeeded: 1</code>; a three-row transaction changed only the last row; <code>supplier_id</code> on Supplier Detail is <code>Column is disabled</code>. <strong><a href="03-Transaction-API.html#enabling-bin-tracking-at-a-location-track_bins">Turning on <code>track_bins</code> with stock on hand</a></strong> puts the on-hand (and its allocation) into bin <code>0</code>, and <code>OFF</code> is then refused while stock is allocated. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/336">#336</a>. — <em>Alex Westemeier, verified @mrwuss</em></li>
 <li><strong>docs:</strong> <strong><a href="03-Transaction-API.html#setting-a-lines-source-location-source_location_id">Setting a contract line's source location</a></strong>, verified on a 26.1.6004.0 test tenant: the keyed <code>JOBPRICELINE</code> edit writes <code>job_price_line.source_location_id</code>, an empty value clears it, a location that does not exist is refused (<em>"The location ... could not be retrieved"</em>), a location the item is not stocked at is accepted, and the header is not re-saved without <code>end_date</code>. On a contract number shared by two headers, <code>job_no</code> has to come before <code>contract_no</code>; the price example's order is tracked in <a href="https://github.com/mrwuss/p21-api-documentation/issues/334">#334</a>. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/333">#333</a>. — <em>Alex Westemeier, verified @mrwuss</em></li>
 <li><strong>docs:</strong> <strong><a href="12-Production-Labor-API.html#moving-a-components-allocation-to-a-sales-order-line">Moving a component's allocation to a sales order line</a></strong>, verified on play and production, 26.1.6004.0: the Production Order window's Components grid (<code>TABPAGE_18.components</code>) has no allocation column. Lowering <code>qty_per_assembly</code> to 0 frees all of the component's allocation, and raising it back re-allocates any free stock, so the order line is allocated (<code>TP_EXTDINFO.extd_info.allocated_qty</code>) between the two saves. A linked component refuses the edit, so the PO link comes off first. New <a href="12-Production-Labor-API.html#production-order-gotchas-field-verified">Edit locks</a> gotcha: a production order left open in an interactive session can stay at <code>prod_order_hdr.complete</code> <code>T</code>, loads with <em>"may currently be edited by"</em>, and is missing from the PO's Backorders tab until a later save clears the lock. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/331">#331</a>. — <em>@mrwuss</em></li>
 </ul>
