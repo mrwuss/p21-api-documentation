@@ -1950,7 +1950,7 @@ Transaction 1:: General Exception: DynaChange Rules Notification: Do not use the
 DataElement: tp_salesreps, Column: salesrep_id, Value: 1001
 ```
 
-The rule fires as soon as `salesrep_id` lands, before any later edit in the same row is applied. Edits replay in order, as with [`pricing_method` before `price`](#order-service-line-appends-cancels-holds-and-item-lookup) and `target_date` before `start_date` on tasks. So the fix is the position of the field, not just its value:
+The position of the flag decides the result (table below). The likely mechanism is that the rule fires as soon as `salesrep_id` lands, before later edits in the row apply: edits replay in order, as with [`pricing_method` before `price`](#order-service-line-appends-cancels-holds-and-item-lookup) and `target_date` before `start_date` on tasks. So the fix is the position of the field, not just its value:
 
 | New row's `Edits` | Result |
 |---|---|
@@ -1968,7 +1968,7 @@ The rule fires as soon as `salesrep_id` lands, before any later edit in the same
 ```
 
 - The message is the site rule's text, so yours may read differently. The pattern to look for is a rule refusal that names `Column: salesrep_id` on a rep that people add in the window without trouble.
-- Carry the outgoing row's value, as you do `primary_salesrep` and `commission_split`. The column's name says `Y` excludes the row from split validation; that effect was not tested here. Every outgoing row in the verified run was `N`.
+- Only `N` is verified: every outgoing row in the run was `N`, and so was every incoming one. The column's name suggests `Y` excludes the row from split validation; sending `Y` was not tested.
 - A row that only retires a rep (`delete_flag` `Y`) needs no flag. Deleting a 0% secondary without adding anyone passed on its own.
 - On the test tenant one transaction returned *"Error executing rule at .../rules/api/rules/execute ... failed with status 500"*. That is the rules server, not the payload: the same transaction passed on retry.
 
