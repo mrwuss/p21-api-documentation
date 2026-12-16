@@ -1941,6 +1941,39 @@ Add-then-retire works the way it does for ship-tos, and this grid has a real `de
 
 `TABPAGE_1.order` only loads the document — `order_no` is its sole edit and nothing on the order itself is modified. **Have the incoming rep inherit the outgoing row's `primary_salesrep` and `commission_split`** rather than hardcoding `100`, or a split-commission order silently becomes a single-rep order.
 
+##### "Do not use the Full Commission flag": send `exclude_split_validation_flag` first
+
+Besides `salesrep_id`, `primary_salesrep`, `commission_split` and `delete_flag`, the grid has a fifth editable field the example above leaves out: `exclude_split_validation_flag`, which the window labels **Full Commission** (`oe_hdr_salesrep.exclude_split_validation_flag`, ValidValues `ON`/`OFF`). On a tenant with a business rule on `d_oe_hdr_salesrep.salesrep_id`, adding some reps failed with:
+
+```
+Transaction 1:: General Exception: DynaChange Rules Notification: Do not use the Full Commission flag.
+DataElement: tp_salesreps, Column: salesrep_id, Value: 1001
+```
+
+The position of the flag decides the result (table below). The likely mechanism is that the rule fires as soon as `salesrep_id` lands, before later edits in the row apply: edits replay in order, as with [`pricing_method` before `price`](#order-service-line-appends-cancels-holds-and-item-lookup) and `target_date` before `start_date` on tasks. So the fix is the position of the field, not just its value:
+
+| New row's `Edits` | Result |
+|---|---|
+| `salesrep_id`, `primary_salesrep`, `commission_split` | Failed: *Do not use the Full Commission flag* |
+| `salesrep_id`, `primary_salesrep`, `commission_split`, `exclude_split_validation_flag` = `N` | Failed: same message |
+| `exclude_split_validation_flag` = `N`, `salesrep_id`, `primary_salesrep`, `commission_split` | Passed; the row reads back with the flag `N` |
+
+```json
+{"Edits": [
+  {"Name": "exclude_split_validation_flag", "Value": "N"},
+  {"Name": "salesrep_id", "Value": "1001"},
+  {"Name": "primary_salesrep", "Value": "Y"},
+  {"Name": "commission_split", "Value": "100"}
+], "RelativeDateEdits": []}
+```
+
+- The message is the site rule's text, so yours may read differently. The pattern to look for is a rule refusal that names `Column: salesrep_id` on a rep that people add in the window without trouble.
+- Only `N` is verified: every outgoing row in the run was `N`, and so was every incoming one. The column's name suggests `Y` excludes the row from split validation; sending `Y` was not tested.
+- A row that only retires a rep (`delete_flag` `Y`) needs no flag. Deleting a 0% secondary without adding anyone passed on its own.
+- On the test tenant one transaction returned *"Error executing rule at .../rules/api/rules/execute ... failed with status 500"*. That is the rules server, not the payload: the same transaction passed on retry.
+
+Verified on a 26.1 test tenant (December 2026) on orders and quotes, then on production, each write read back from `oe_hdr_salesrep` ([#346](https://github.com/mrwuss/p21-api-documentation/issues/346)).
+
 ##### Failure detail is in the top-level `Messages`, not on the transaction
 
 `Results.Transactions[0]` comes back `Status: "Failed"` with its own `Messages` set to **null**. The reason is in the *sibling* top-level `Messages` array on the response object. Read the wrong one and the API looks like it failed for no stated reason, which sends you hunting for a payload bug that isn't there.

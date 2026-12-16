@@ -666,6 +666,7 @@
         <div class="toc">
 <ul>
 <li><a href="#p21-breaking-change-alerts">⚠ P21 Breaking-Change Alerts</a></li>
+<li><a href="#2026-12-16">2026-12-16</a></li>
 <li><a href="#2026-12-15">2026-12-15</a></li>
 <li><a href="#2026-12-14">2026-12-14</a></li>
 <li><a href="#2026-12-13">2026-12-13</a></li>
@@ -784,6 +785,10 @@
 </ul>
 </blockquote>
 <hr />
+<h2 id="2026-12-16">2026-12-16</h2>
+<ul>
+<li><strong>docs:</strong> <strong><a href="03-Transaction-API.html#do-not-use-the-full-commission-flag-send-exclude_split_validation_flag-first">"Do not use the Full Commission flag": send <code>exclude_split_validation_flag</code> first</a></strong> — the order salesrep grid's <strong>Full Commission</strong> checkbox is <code>exclude_split_validation_flag</code>. A site business rule on <code>salesrep_id</code> refused a new rep row until the flag came <strong>before</strong> <code>salesrep_id</code> in the row's <code>Edits</code>; sending it after still failed. A row that only deletes a 0% secondary needs no flag. A rules-server 500 on the test tenant passed on retry. Verified on a 26.1 test tenant, then on production. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/346">#346</a>. — <em>@mrwuss</em></li>
+</ul>
 <h2 id="2026-12-15">2026-12-15</h2>
 <ul>
 <li><strong>docs:</strong> <strong><a href="03-Transaction-API.html#scoping-or-switching-off-the-rule-in-the-database-does-not-reach-a-running-api">A business rule switched off or re-scoped in SQL still fires on API calls</a></strong> — on a 26.1 test tenant, with the Item window's save rule scoped away from the API role and then with every rule on the window inactive, the Transaction API and the async endpoint still failed with <code>Unexpected response window: Item Issues Detected</code>, and a new Interactive session still opened <code>w_rule_callback_response</code>. Also in <a href="04-Interactive-API.html#worked-example-item-issues-detected-rule-callback">04 § the Item Issues Detected worked example</a>: an <code>hts_classification</code> write on <code>TP_ITEM_INTERNATIONAL</code> that the Transaction API refused, committed with <code>cb_1</code> on the test tenant and on production, with the read-back of what changed. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/344">#344</a>. — <em>verified @mrwuss</em></li>
@@ -1852,6 +1857,7 @@
             <div class="toc">
 <ul>
 <li><a href="#p21-breaking-change-alerts">⚠ P21 Breaking-Change Alerts</a></li>
+<li><a href="#2026-12-16">2026-12-16</a></li>
 <li><a href="#2026-12-15">2026-12-15</a></li>
 <li><a href="#2026-12-14">2026-12-14</a></li>
 <li><a href="#2026-12-13">2026-12-13</a></li>
