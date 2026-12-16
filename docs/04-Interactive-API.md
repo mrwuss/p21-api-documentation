@@ -1059,6 +1059,18 @@ Which items trip the rule is **deterministic**, not environmental luck: a site-c
 
 > **Credit:** [Alex Westemeier](https://github.com/AWestemeier).
 
+**Verified: an HTS code the Transaction API could not write.** On items whose `Item` transaction for `hts_classification` failed with `Unexpected response window: Item Issues Detected`:
+
+1. Start the session with `ResponseWindowHandlingEnabled: true` and open the `Item` window.
+2. Set `item_id` on `TABPAGE_1.tp_1_dw_1`.
+3. `PUT /v2/tab` to `TP_ITEM_INTERNATIONAL`, then change `hts_classification` on `tp_item_international`. Neither step raised the callback.
+4. Save. The result was `Status: 3` with a `windowopened` event; `GET /v2/window` on that id names `w_rule_callback_response`.
+5. Run `cb_1`. The tool returned `Status: 1` and the save committed.
+
+The read-back showed the code in `inv_mast_trade`, in a new row when the item had none, or written into the existing row's blank `hts_classification`. On `inv_mast`, `date_last_modified` and `last_maintained_by` were restamped with the session's user and the row version (`fulltext_timestamp`) moved. Nothing else changed in `inv_mast`, `inv_mast_trade`, `inventory_supplier` or `inventory_supplier_trade`. Run on a 26.1 test tenant (1 item) and on production (12 items: 7 new rows, 5 updated), December 2026. Running `cb_2` instead raises *"DynaChange Rules Notification: Item confirmation cancelled. Clearing screen."* as a tool error, and nothing is written.
+
+Check the popup's class name before you answer it: answer `cb_1` only on `w_rule_callback_response`, and cancel anything else.
+
 ### Worked Example: `w_message` ("Save changes before closing?")
 
 Every window can pop a `w_message` the same way: close it with an unsaved change pending. Built on the [PurchaseOrder Notepad Writes](#recipe-add-a-header-note) recipe — same window, same `cb_add` popup — extended by one step. Verified end-to-end on 26.1.5930.1 and re-run in full on 26.1.5950.0 (September 2026):
@@ -6051,6 +6063,8 @@ This is how you take a rule such as the [Item Issues Detected save rule](03-Tran
 - `LIST.list` columns: `apply_during_save_flag`, `class_name`, `field_name`, `front_counter_flag`, `log_rule_verbosity`, `multirow_flag`, `order_entry_flag`, `rma_entry_flag`, `row_status_flag`, `rule_name`, `rule_type_cd`, `run_for_all_flag`, `run_type_cd`, `window_title`.
 - The organizer also exposes `cb_import`, `cb_export`, `cb_delete` and `cb_sqlrule` ("Create Pre-SQL Rule"). They were not run.
 - **The same tool works on the [`ui/full` surface](#the-uifull-surface-the-web-clients-own-rest-api)** (`POST ui/full/v2/window/tools`), where the fields take codes (`705`, `"N"`, `"Y"`) instead of display values.
+
+**A rule change made in SQL is not seen by API sessions.** Setting `business_rule.row_status_flag`, `run_for_all_flag` or the `business_rule_x_roles` rows directly in the database left the API running the old rules: the Transaction API, the async endpoint and a new Interactive session all still raised the rule's callback, even with every rule on the window inactive (26.1 test tenant, December 2026; detail in [03 § Scoping or switching off the rule](03-Transaction-API.md#scoping-or-switching-off-the-rule-in-the-database-does-not-reach-a-running-api)). Whether a change applied through the organizer reaches the running API was not tested.
 
 **Still open:** whether role scoping is honored for a consumer-key token's `username`, and whether a user without DynaChange rights gets the `dc.organizer.rule` tool at all (the verified run used an admin user). Test both with the account your integration runs as.
 

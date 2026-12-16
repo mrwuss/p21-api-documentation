@@ -1697,6 +1697,10 @@
 <td><a href="04-Interactive-API.html#worked-example-item-issues-detected-rule-callback">04 § Worked Example</a> — but fix the data first: <a href="03-Transaction-API.html#item-issues-detected-popup-root-cause-and-data-fix">03 § Root Cause and Data Fix</a></td>
 </tr>
 <tr>
+<td>A business rule switched off or re-scoped <strong>in SQL</strong> still fires on API calls</td>
+<td><a href="03-Transaction-API.html#scoping-or-switching-off-the-rule-in-the-database-does-not-reach-a-running-api">03 § Scoping or switching off the rule in the database does not reach a running API</a> — the API's workers keep the rules they loaded; answer the callback with <code>cb_1</code> instead</td>
+</tr>
+<tr>
 <td><strong>Enable, disable or re-scope a DynaChange business rule</strong> through the API</td>
 <td><a href="04-Interactive-API.html#managing-business-rules-through-the-dynachange-organizer">04 § Managing Business Rules Through the DynaChange Organizer</a> — the <code>dc.organizer.rule</code> tool on any open window · runnable: <a href="https://github.com/mrwuss/p21-api-documentation/blob/master/examples/python/recipes/dynachange_rule_toggle.py"><code>dynachange_rule_toggle.py</code></a></td>
 </tr>

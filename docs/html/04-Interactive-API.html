@@ -2120,6 +2120,16 @@ The API returns Status as an integer. String values (<code>"Success"</code>, <co
 <blockquote>
 <p><strong>Credit:</strong> <a href="https://github.com/AWestemeier">Alex Westemeier</a>.</p>
 </blockquote>
+<p><strong>Verified: an HTS code the Transaction API could not write.</strong> On items whose <code>Item</code> transaction for <code>hts_classification</code> failed with <code>Unexpected response window: Item Issues Detected</code>:</p>
+<ol>
+<li>Start the session with <code>ResponseWindowHandlingEnabled: true</code> and open the <code>Item</code> window.</li>
+<li>Set <code>item_id</code> on <code>TABPAGE_1.tp_1_dw_1</code>.</li>
+<li><code>PUT /v2/tab</code> to <code>TP_ITEM_INTERNATIONAL</code>, then change <code>hts_classification</code> on <code>tp_item_international</code>. Neither step raised the callback.</li>
+<li>Save. The result was <code>Status: 3</code> with a <code>windowopened</code> event; <code>GET /v2/window</code> on that id names <code>w_rule_callback_response</code>.</li>
+<li>Run <code>cb_1</code>. The tool returned <code>Status: 1</code> and the save committed.</li>
+</ol>
+<p>The read-back showed the code in <code>inv_mast_trade</code>, in a new row when the item had none, or written into the existing row's blank <code>hts_classification</code>. On <code>inv_mast</code>, <code>date_last_modified</code> and <code>last_maintained_by</code> were restamped with the session's user and the row version (<code>fulltext_timestamp</code>) moved. Nothing else changed in <code>inv_mast</code>, <code>inv_mast_trade</code>, <code>inventory_supplier</code> or <code>inventory_supplier_trade</code>. Run on a 26.1 test tenant (1 item) and on production (12 items: 7 new rows, 5 updated), December 2026. Running <code>cb_2</code> instead raises <em>"DynaChange Rules Notification: Item confirmation cancelled. Clearing screen."</em> as a tool error, and nothing is written.</p>
+<p>Check the popup's class name before you answer it: answer <code>cb_1</code> only on <code>w_rule_callback_response</code>, and cancel anything else.</p>
 <h3 id="worked-example-w_message-save-changes-before-closing">Worked Example: <code>w_message</code> ("Save changes before closing?")</h3>
 <p>Every window can pop a <code>w_message</code> the same way: close it with an unsaved change pending. Built on the <a href="#recipe-add-a-header-note">PurchaseOrder Notepad Writes</a> recipe — same window, same <code>cb_add</code> popup — extended by one step. Verified end-to-end on 26.1.5930.1 and re-run in full on 26.1.5950.0 (September 2026):</p>
 <ol>
@@ -8162,6 +8172,7 @@ GET /odataservice/odata/table/oe_line_notepad?$filter=order_no eq '1001237'</cod
 <li>The organizer also exposes <code>cb_import</code>, <code>cb_export</code>, <code>cb_delete</code> and <code>cb_sqlrule</code> ("Create Pre-SQL Rule"). They were not run.</li>
 <li><strong>The same tool works on the <a href="#the-uifull-surface-the-web-clients-own-rest-api"><code>ui/full</code> surface</a></strong> (<code>POST ui/full/v2/window/tools</code>), where the fields take codes (<code>705</code>, <code>"N"</code>, <code>"Y"</code>) instead of display values.</li>
 </ul>
+<p><strong>A rule change made in SQL is not seen by API sessions.</strong> Setting <code>business_rule.row_status_flag</code>, <code>run_for_all_flag</code> or the <code>business_rule_x_roles</code> rows directly in the database left the API running the old rules: the Transaction API, the async endpoint and a new Interactive session all still raised the rule's callback, even with every rule on the window inactive (26.1 test tenant, December 2026; detail in <a href="03-Transaction-API.html#scoping-or-switching-off-the-rule-in-the-database-does-not-reach-a-running-api">03 § Scoping or switching off the rule</a>). Whether a change applied through the organizer reaches the running API was not tested.</p>
 <p><strong>Still open:</strong> whether role scoping is honored for a consumer-key token's <code>username</code>, and whether a user without DynaChange rights gets the <code>dc.organizer.rule</code> tool at all (the verified run used an admin user). Test both with the account your integration runs as.</p>
 <blockquote>
 <p><strong>Credit:</strong> <a href="https://github.com/yeshayak">@yeshayak</a> — verified on a 26.1 test database, reported October 2026 (disable, re-enable and user/role scoping, each confirmed over OData and reverted). Filed under <a href="https://github.com/mrwuss/p21-api-documentation/issues/167">#167</a>. Disable and re-enable re-run here as below; scoping not re-run.</p>
