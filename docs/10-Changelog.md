@@ -18,6 +18,10 @@ All notable changes to this documentation project are listed below, grouped by d
 
 ---
 
+## 2026-12-16
+
+- **docs:** **["Do not use the Full Commission flag": send `exclude_split_validation_flag` first](03-Transaction-API.md#do-not-use-the-full-commission-flag-send-exclude_split_validation_flag-first)** — the order salesrep grid's **Full Commission** checkbox is `exclude_split_validation_flag`. A site business rule on `salesrep_id` refused a new rep row until the flag came **before** `salesrep_id` in the row's `Edits`; sending it after still failed. A row that only deletes a 0% secondary needs no flag. A rules-server 500 on the test tenant passed on retry. Verified on a 26.1 test tenant, then on production. Closes [#346](https://github.com/mrwuss/p21-api-documentation/issues/346). — *@mrwuss*
+
 ## 2026-12-15
 
 - **docs:** **[A business rule switched off or re-scoped in SQL still fires on API calls](03-Transaction-API.md#scoping-or-switching-off-the-rule-in-the-database-does-not-reach-a-running-api)** — on a 26.1 test tenant, with the Item window's save rule scoped away from the API role and then with every rule on the window inactive, the Transaction API and the async endpoint still failed with `Unexpected response window: Item Issues Detected`, and a new Interactive session still opened `w_rule_callback_response`. Also in [04 § the Item Issues Detected worked example](04-Interactive-API.md#worked-example-item-issues-detected-rule-callback): an `hts_classification` write on `TP_ITEM_INTERNATIONAL` that the Transaction API refused, committed with `cb_1` on the test tenant and on production, with the read-back of what changed. Closes [#344](https://github.com/mrwuss/p21-api-documentation/issues/344). — *verified @mrwuss*
