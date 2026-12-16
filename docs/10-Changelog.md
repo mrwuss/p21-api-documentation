@@ -18,6 +18,10 @@ All notable changes to this documentation project are listed below, grouped by d
 
 ---
 
+## 2026-12-15
+
+- **docs:** **[A business rule switched off or re-scoped in SQL still fires on API calls](03-Transaction-API.md#scoping-or-switching-off-the-rule-in-the-database-does-not-reach-a-running-api)** — on a 26.1 test tenant, with the Item window's save rule scoped away from the API role and then with every rule on the window inactive, the Transaction API and the async endpoint still failed with `Unexpected response window: Item Issues Detected`, and a new Interactive session still opened `w_rule_callback_response`. Also in [04 § the Item Issues Detected worked example](04-Interactive-API.md#worked-example-item-issues-detected-rule-callback): an `hts_classification` write on `TP_ITEM_INTERNATIONAL` that the Transaction API refused, committed with `cb_1` on the test tenant and on production, with the read-back of what changed. Closes [#344](https://github.com/mrwuss/p21-api-documentation/issues/344). — *verified @mrwuss*
+
 ## 2026-12-14
 
 - **docs:** **[Move stock between locations with a transfer](recipes/stock-transfer.md)** — new recipe, Python and C#, each run end to end on a 26.1.6004.0 test tenant: `Transfer` create with `units_requested`; `m_transferforms` prints every unprinted transfer at the location; `TransferShipping` refuses an unprinted transfer and ships every line from a header-only payload; `m_transferpackinglist`; `TransferReceipt` receives into the destination's primary bin, fails on a put-locked one, and passes once the primary bin is changed. Closes [#342](https://github.com/mrwuss/p21-api-documentation/issues/342). — *Alex Westemeier, verified @mrwuss*

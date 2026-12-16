@@ -11227,6 +11227,32 @@ WHERE menu_name LIKE 'm[_]%';</code></p>
 <p>With the costs populated, re-running the identical transaction succeeds. Verified on <strong>28 of 28 items across two suppliers</strong>, with no manual UI work. Retries <em>before</em> the data fix failed every time.</p>
 <h4 id="when-you-cannot-fix-the-data">When you cannot fix the data</h4>
 <p>Use the Interactive API and answer the popup with <code>cb_1</code> ("Yes, Proceed Anyway") — see <a href="04-Interactive-API.html#worked-example-item-issues-detected-rule-callback">Item window popups</a>. Lead with the data fix: it is faster, it is bulk-safe, and it leaves the item correct for desktop users too.</p>
+<h4 id="scoping-or-switching-off-the-rule-in-the-database-does-not-reach-a-running-api">Scoping or switching off the rule in the database does not reach a running API</h4>
+<p>Taking the rule out of the API user's path — <code>run_for_all_flag = 'N'</code> with the API user's role left out of <code>business_rule_x_roles</code>, or <code>row_status_flag = 705</code> — looks like the cleaner fix. Made directly in the database, it did not change what the API ran. On a 26.1 test tenant (December 2026), with the save rule scoped away from the API role, and then with <strong>every</strong> rule linked to the Item window set inactive, the callback still fired on:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /api/v2/transaction</code></td>
+<td><code>Unexpected response window: Item Issues Detected</code></td>
+</tr>
+<tr>
+<td><code>POST /api/v2/transaction/async</code> (runs in its own session)</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>A new Interactive session, <code>PUT /v2/data</code></td>
+<td><code>Status: 3</code>, <code>w_rule_callback_response</code> opened</td>
+</tr>
+</tbody>
+</table></div>
+<p>The likely cause is that the API's worker processes hold the rules they loaded earlier; that was not tested directly. Also not tested: whether a change made through the <a href="04-Interactive-API.html#managing-business-rules-through-the-dynachange-organizer">DynaChange Organizer's <code>cb_apply</code></a> reaches the running API, and whether a middleware restart does.</p>
+<p>Until one of those is proven, answering the callback with <code>cb_1</code> is the tested way past it. <code>cb_1</code> commits a save the rule flagged, so first confirm that the item's data is what you want; when the data is wrong, fix it as in the steps above.</p>
 <h3 id="response-validation">Response Validation</h3>
 <blockquote>
 <p><strong>Important:</strong> The Transaction API returns <strong>HTTP 200 even for failed transactions</strong>. Always check the <code>Summary</code> and <code>Messages</code> sections of the response body -- never rely on the HTTP status code alone to determine success or failure. <em>(Credit: Neil Timmerman)</em></p>
