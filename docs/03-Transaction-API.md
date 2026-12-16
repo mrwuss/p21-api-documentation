@@ -1943,7 +1943,7 @@ Add-then-retire works the way it does for ship-tos, and this grid has a real `de
 
 ##### "Do not use the Full Commission flag": send `exclude_split_validation_flag` first
 
-The grid has a fifth editable field the example above leaves out: `exclude_split_validation_flag`, which the window labels **Full Commission** (`oe_hdr_salesrep.exclude_split_validation_flag`, ValidValues `ON`/`OFF`). On a tenant with a business rule on `d_oe_hdr_salesrep.salesrep_id`, adding some reps failed with:
+Besides `salesrep_id`, `primary_salesrep`, `commission_split` and `delete_flag`, the grid has a fifth editable field the example above leaves out: `exclude_split_validation_flag`, which the window labels **Full Commission** (`oe_hdr_salesrep.exclude_split_validation_flag`, ValidValues `ON`/`OFF`). On a tenant with a business rule on `d_oe_hdr_salesrep.salesrep_id`, adding some reps failed with:
 
 ```
 Transaction 1:: General Exception: DynaChange Rules Notification: Do not use the Full Commission flag.
@@ -1968,7 +1968,7 @@ The rule fires as soon as `salesrep_id` lands, before any later edit in the same
 ```
 
 - The message is the site rule's text, so yours may read differently. The pattern to look for is a rule refusal that names `Column: salesrep_id` on a rep that people add in the window without trouble.
-- `N` is the value almost every saved row carries, and every write in the verified run sent it first.
+- Carry the outgoing row's value, as you do `primary_salesrep` and `commission_split`. The column's name says `Y` excludes the row from split validation; that effect was not tested here. Every outgoing row in the verified run was `N`.
 - A row that only retires a rep (`delete_flag` `Y`) needs no flag. Deleting a 0% secondary without adding anyone passed on its own.
 - On the test tenant one transaction returned *"Error executing rule at .../rules/api/rules/execute ... failed with status 500"*. That is the rules server, not the payload: the same transaction passed on retry.
 

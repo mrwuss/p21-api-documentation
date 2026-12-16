@@ -3299,7 +3299,7 @@ When creating items with lot tracking, interleave item and lot DataElements:
 
 <p><code>TABPAGE_1.order</code> only loads the document — <code>order_no</code> is its sole edit and nothing on the order itself is modified. <strong>Have the incoming rep inherit the outgoing row's <code>primary_salesrep</code> and <code>commission_split</code></strong> rather than hardcoding <code>100</code>, or a split-commission order silently becomes a single-rep order.</p>
 <h5 id="do-not-use-the-full-commission-flag-send-exclude_split_validation_flag-first">"Do not use the Full Commission flag": send <code>exclude_split_validation_flag</code> first</h5>
-<p>The grid has a fifth editable field the example above leaves out: <code>exclude_split_validation_flag</code>, which the window labels <strong>Full Commission</strong> (<code>oe_hdr_salesrep.exclude_split_validation_flag</code>, ValidValues <code>ON</code>/<code>OFF</code>). On a tenant with a business rule on <code>d_oe_hdr_salesrep.salesrep_id</code>, adding some reps failed with:</p>
+<p>Besides <code>salesrep_id</code>, <code>primary_salesrep</code>, <code>commission_split</code> and <code>delete_flag</code>, the grid has a fifth editable field the example above leaves out: <code>exclude_split_validation_flag</code>, which the window labels <strong>Full Commission</strong> (<code>oe_hdr_salesrep.exclude_split_validation_flag</code>, ValidValues <code>ON</code>/<code>OFF</code>). On a tenant with a business rule on <code>d_oe_hdr_salesrep.salesrep_id</code>, adding some reps failed with:</p>
 <div class="highlight"><pre><span></span><code>Transaction 1:: General Exception: DynaChange Rules Notification: Do not use the Full Commission flag.
 DataElement: tp_salesreps, Column: salesrep_id, Value: 1001
 </code></pre></div>
@@ -3337,7 +3337,7 @@ DataElement: tp_salesreps, Column: salesrep_id, Value: 1001
 
 <ul>
 <li>The message is the site rule's text, so yours may read differently. The pattern to look for is a rule refusal that names <code>Column: salesrep_id</code> on a rep that people add in the window without trouble.</li>
-<li><code>N</code> is the value almost every saved row carries, and every write in the verified run sent it first.</li>
+<li>Carry the outgoing row's value, as you do <code>primary_salesrep</code> and <code>commission_split</code>. The column's name says <code>Y</code> excludes the row from split validation; that effect was not tested here. Every outgoing row in the verified run was <code>N</code>.</li>
 <li>A row that only retires a rep (<code>delete_flag</code> <code>Y</code>) needs no flag. Deleting a 0% secondary without adding anyone passed on its own.</li>
 <li>On the test tenant one transaction returned <em>"Error executing rule at .../rules/api/rules/execute ... failed with status 500"</em>. That is the rules server, not the payload: the same transaction passed on retry.</li>
 </ul>
