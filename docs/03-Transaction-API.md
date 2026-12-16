@@ -8659,7 +8659,7 @@ Use the Interactive API and answer the popup with `cb_1` ("Yes, Proceed Anyway")
 
 #### Scoping or switching off the rule in the database does not reach a running API
 
-Taking the rule out of the API user's path — `run_for_all_flag = 'N'` with the API user's role left out of `business_rule_x_roles`, or `row_status_flag = 705` — looks like the cleaner fix. Made directly in the database, it changes nothing for API calls until the API's worker processes reload their rules. On a 26.1 test tenant (December 2026), with the save rule scoped away from the API role, and then with **every** rule linked to the Item window set inactive, the callback still fired on:
+Taking the rule out of the API user's path — `run_for_all_flag = 'N'` with the API user's role left out of `business_rule_x_roles`, or `row_status_flag = 705` — looks like the cleaner fix. Made directly in the database, it did not change what the API ran. On a 26.1 test tenant (December 2026), with the save rule scoped away from the API role, and then with **every** rule linked to the Item window set inactive, the callback still fired on:
 
 | Call | Result |
 |---|---|
@@ -8667,7 +8667,9 @@ Taking the rule out of the API user's path — `run_for_all_flag = 'N'` with the
 | `POST /api/v2/transaction/async` (runs in its own session) | Same |
 | A new Interactive session, `PUT /v2/data` | `Status: 3`, `w_rule_callback_response` opened |
 
-The worker processes keep the rule set they loaded; a new session runs on the same workers. Not tested: whether the [DynaChange Organizer's `cb_apply`](04-Interactive-API.md#managing-business-rules-through-the-dynachange-organizer) makes them reload, and whether a middleware restart does. Until a reload is proven, answer the callback with `cb_1` instead of relying on a rule change.
+The likely cause is that the API's worker processes hold the rules they loaded earlier; that was not tested directly. Also not tested: whether a change made through the [DynaChange Organizer's `cb_apply`](04-Interactive-API.md#managing-business-rules-through-the-dynachange-organizer) reaches the running API, and whether a middleware restart does.
+
+Until one of those is proven, answering the callback with `cb_1` is the tested way past it. `cb_1` commits a save the rule flagged, so first confirm that the item's data is what you want; when the data is wrong, fix it as in the steps above.
 
 ### Response Validation
 

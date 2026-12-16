@@ -1698,7 +1698,7 @@
 </tr>
 <tr>
 <td>A business rule switched off or re-scoped <strong>in SQL</strong> still fires on API calls</td>
-<td><a href="03-Transaction-API.html#scoping-or-switching-off-the-rule-in-the-database-does-not-reach-a-running-api">03 § Scoping or switching off the rule in the database does not reach a running API</a> — the API's workers keep the rules they loaded; answer the callback with <code>cb_1</code> instead</td>
+<td><a href="03-Transaction-API.html#scoping-or-switching-off-the-rule-in-the-database-does-not-reach-a-running-api">03 § Scoping or switching off the rule in the database does not reach a running API</a> — the API kept the rules it had loaded; the tested way past is <code>cb_1</code> on the callback, after you confirm the data</td>
 </tr>
 <tr>
 <td><strong>Enable, disable or re-scope a DynaChange business rule</strong> through the API</td>
