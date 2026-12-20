@@ -1105,7 +1105,7 @@ static string ReadField(string payload, string field)
 
 ### Read pick dates by sales order line and release
 
-A sales order line can have a null `pick_date` while its scheduled releases each have a different pick date. For a scheduled release, read the date from the schedule row that matches all three keys. For a line without a schedule, read the line's own date. Keep a missing date unknown.
+A sales order line can have a null `pick_date` while its scheduled releases each have a different pick date. Read the schedule before deciding which date to use.
 
 Use these read-only requests with your [bearer token](00-Authentication.md). Replace the example order `1001234`, line `1` and release `2` with your own values. Quote the order number as text. Send the line and release numbers as integers.
 
@@ -1117,9 +1117,14 @@ GET /odataservice/odata/view/p21_view_oe_line?$select=order_no,line_no,pick_date
 GET /odataservice/odata/view/p21_view_oe_line_schedule?$select=order_no,line_no,release_no,pick_date&$filter=order_no%20eq%20'1001234'%20and%20line_no%20eq%201%20and%20release_no%20eq%202
 ```
 
-To list all releases for the line, omit the final `and release_no eq 2` condition. Match each result by `release_no` within that order and line. A pick date describes the plan. It does not establish when someone picked the goods or when the carrier collected them.
+To check for a schedule, run the last request without the final `and release_no eq 2` condition.
 
-On test build `26.1.6004.0`, the header returned `transit_days` as an integer or null. Treat null as unknown. The two pick date fields returned timestamps with offsets when populated. One line had a null pick date and two dated releases. Filtering by release number returned only the requested row.
+- If the successful query returns no rows for the order and line, use the line's `pick_date`.
+- If it returns releases, use the `pick_date` on the matching `release_no`. An empty result for one specific release tells you nothing about other releases. Keep a missing release or null date unknown.
+
+A pick date describes the plan. It does not establish when someone picked the goods or when the carrier collected them. Keep the header's `transit_days` separate. Adding transit days to a planned pick date assumes the carrier collects the goods that day.
+
+On test build `26.1.6004.0`, the header returned `transit_days` as an integer or null. Treat null as unknown. The two pick date fields returned timestamps with offsets when populated, such as `2030-03-04T00:00:00-05:00` (illustrative). One line had a null pick date and two dated releases. Filtering by release number returned only the requested row.
 
 ---
 

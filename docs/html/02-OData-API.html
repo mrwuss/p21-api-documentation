@@ -2049,7 +2049,7 @@ inv_mast         $filter=inv_mast_uid eq {im_uid}          → item_id
 <p><em>(Verified on play 26.1.5950.0, 2026-10-29: both programs returned 1,200 open orders, 10,320 lines and the same total in three line requests. The same lines fetched with <code>GET</code> in batches of 50 order numbers took 24 requests and returned the same total.)</em></p>
 <hr />
 <h3 id="read-pick-dates-by-sales-order-line-and-release">Read pick dates by sales order line and release</h3>
-<p>A sales order line can have a null <code>pick_date</code> while its scheduled releases each have a different pick date. For a scheduled release, read the date from the schedule row that matches all three keys. For a line without a schedule, read the line's own date. Keep a missing date unknown.</p>
+<p>A sales order line can have a null <code>pick_date</code> while its scheduled releases each have a different pick date. Read the schedule before deciding which date to use.</p>
 <p>Use these read-only requests with your <a href="00-Authentication.html">bearer token</a>. Replace the example order <code>1001234</code>, line <code>1</code> and release <code>2</code> with your own values. Quote the order number as text. Send the line and release numbers as integers.</p>
 <div class="highlight"><pre><span></span><code>GET /odataservice/odata/view/p21_view_oe_hdr?$select=order_no,transit_days&amp;$filter=order_no%20eq%20&#39;1001234&#39;
 
@@ -2058,8 +2058,13 @@ GET /odataservice/odata/view/p21_view_oe_line?$select=order_no,line_no,pick_date
 GET /odataservice/odata/view/p21_view_oe_line_schedule?$select=order_no,line_no,release_no,pick_date&amp;$filter=order_no%20eq%20&#39;1001234&#39;%20and%20line_no%20eq%201%20and%20release_no%20eq%202
 </code></pre></div>
 
-<p>To list all releases for the line, omit the final <code>and release_no eq 2</code> condition. Match each result by <code>release_no</code> within that order and line. A pick date describes the plan. It does not establish when someone picked the goods or when the carrier collected them.</p>
-<p>On test build <code>26.1.6004.0</code>, the header returned <code>transit_days</code> as an integer or null. Treat null as unknown. The two pick date fields returned timestamps with offsets when populated. One line had a null pick date and two dated releases. Filtering by release number returned only the requested row.</p>
+<p>To check for a schedule, run the last request without the final <code>and release_no eq 2</code> condition.</p>
+<ul>
+<li>If the successful query returns no rows for the order and line, use the line's <code>pick_date</code>.</li>
+<li>If it returns releases, use the <code>pick_date</code> on the matching <code>release_no</code>. An empty result for one specific release tells you nothing about other releases. Keep a missing release or null date unknown.</li>
+</ul>
+<p>A pick date describes the plan. It does not establish when someone picked the goods or when the carrier collected them. Keep the header's <code>transit_days</code> separate. Adding transit days to a planned pick date assumes the carrier collects the goods that day.</p>
+<p>On test build <code>26.1.6004.0</code>, the header returned <code>transit_days</code> as an integer or null. Treat null as unknown. The two pick date fields returned timestamps with offsets when populated, such as <code>2030-03-04T00:00:00-05:00</code> (illustrative). One line had a null pick date and two dated releases. Filtering by release number returned only the requested row.</p>
 <hr />
 <h3 id="columns-that-dont-mean-what-their-name-says">Columns that don't mean what their name says</h3>
 <p>A column name is a claim about intent, and P21 has a few where the stored value stops matching the intent once a downstream process touches the row. These are read hazards specifically: the value is present, well-typed and plausible, so nothing in the response tells you it is no longer the thing you asked for.</p>
