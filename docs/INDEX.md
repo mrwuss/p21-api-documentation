@@ -34,6 +34,7 @@ Every task assumes you already have a token and (for Transaction/Interactive) th
 | `in (...)` or `$apply` (aggregate, groupby) returns rows but ignores the clause | [02 § What the service supports](02-OData-API.md#what-the-service-supports) — both are accepted and silently ignored |
 | Money or quantity sums are off by a fraction | [02 § Decimals arrive as JSON numbers](02-OData-API.md#decimals-arrive-as-json-numbers) — parse as decimal, or send `IEEE754Compatible=true` |
 | Order lines for **open orders only** (lines carry no `completed` / `approved` / `projected_order`) | [02 § Order lines carry no header status](02-OData-API.md#order-lines-carry-no-header-status-read-the-headers-first) |
+| Read the planned pick date for a line or scheduled release and the order's transit days | [02 § Read pick dates by sales order line and release](02-OData-API.md#read-pick-dates-by-sales-order-line-and-release) |
 | **Age open AR / build a receivables aging** | [recipes/ar-aging](recipes/ar-aging.md) — runnable, pages `invoice_hdr`, buckets on each invoice's own `net_due_date` |
 | Age open AR / "how late is this invoice?" | [02 § `customer.terms_id` is the default for the *next* document](02-OData-API.md#customerterms_id-is-the-default-for-the-next-document-not-the-terms-on-an-existing-one) — age on the invoice's own `net_due_date` |
 | Filter 404s on a value that looks right (`Edm.Decimal` vs `Edm.String`) | [02 § Active Record Filter](02-OData-API.md#active-record-filter) — many `*_id` columns are numeric; don't quote them |

@@ -1103,6 +1103,26 @@ static string ReadField(string payload, string field)
 
 ---
 
+### Read pick dates by sales order line and release
+
+A sales order line can have a null `pick_date` while its scheduled releases each have a different pick date. For a scheduled release, read the date from the schedule row that matches all three keys. For a line without a schedule, read the line's own date. Keep a missing date unknown.
+
+Use these read-only requests with your [bearer token](00-Authentication.md). Replace the example order `1001234`, line `1` and release `2` with your own values. Quote the order number as text. Send the line and release numbers as integers.
+
+```text
+GET /odataservice/odata/view/p21_view_oe_hdr?$select=order_no,transit_days&$filter=order_no%20eq%20'1001234'
+
+GET /odataservice/odata/view/p21_view_oe_line?$select=order_no,line_no,pick_date&$filter=order_no%20eq%20'1001234'%20and%20line_no%20eq%201
+
+GET /odataservice/odata/view/p21_view_oe_line_schedule?$select=order_no,line_no,release_no,pick_date&$filter=order_no%20eq%20'1001234'%20and%20line_no%20eq%201%20and%20release_no%20eq%202
+```
+
+To list all releases for the line, omit the final `and release_no eq 2` condition. Match each result by `release_no` within that order and line. A pick date describes the plan. It does not establish when someone picked the goods or when the carrier collected them.
+
+On test build `26.1.6004.0`, the header returned `transit_days` as an integer or null. Treat null as unknown. The two pick date fields returned timestamps with offsets when populated. One line had a null pick date and two dated releases. Filtering by release number returned only the requested row.
+
+---
+
 ### Columns that don't mean what their name says
 
 A column name is a claim about intent, and P21 has a few where the stored value stops matching the intent once a downstream process touches the row. These are read hazards specifically: the value is present, well-typed and plausible, so nothing in the response tells you it is no longer the thing you asked for.
