@@ -16,6 +16,8 @@ The numbered docs are the deep *manual* — several exceed 1,000 lines. **Do not
 
 When editing docs, keep INDEX.md's anchors in sync (renaming a heading breaks its index entry), and add an index row for any new task-worthy section.
 
+The APIs covered and when to use each: [README](https://github.com/mrwuss/p21-api-documentation/blob/master/README.md#apis-covered) and the [selection guide](docs/01-API-Selection-Guide.md).
+
 ## Where the detail lives
 
 | Topic | File |
@@ -27,8 +29,9 @@ When editing docs, keep INDEX.md's anchors in sync (renaming a heading breaks it
 
 ## Running Scripts
 
+Install `requirements.txt` and copy `.env.example` to `.env` with your P21 credentials. Confirm that `P21_BASE_URL` names a test tenant before you run an example.
+
 ```bash
-# With dependencies from requirements.txt and a verified test tenant
 python examples/python/odata/01_basic_query.py
 ```
 
@@ -51,7 +54,7 @@ All documentation is derived from:
 1. **Official SDK Docs**: Epicor P21 SDK documentation
 2. **Working Code**: Verified production implementations
 3. **Actual Testing**: Verified against P21 test environments
-4. **The community**: P21WWUG forum topics, conference sessions, and colleagues' scripts — a **lead, never a fact until re-verified here**. Cite the person (public profile only; never link a private repo), state the build you verified on, and say so inline when you *couldn't* verify. See [CONTRIBUTING § Provenance and Attribution](CONTRIBUTING.md#provenance-and-attribution).
+4. **The community**: P21WWUG forum topics, conference sessions, and colleagues' scripts — a **lead, never a fact until re-verified here**. Cite the person (public profile only; never link a private repo), state the build you verified on, and say so inline when you *couldn't* verify. See [CONTRIBUTING § Provenance and Attribution](https://github.com/mrwuss/p21-api-documentation/blob/master/CONTRIBUTING.md#provenance-and-attribution).
 
 ## Key Principles
 
