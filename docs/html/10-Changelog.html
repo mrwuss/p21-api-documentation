@@ -666,6 +666,7 @@
         <div class="toc">
 <ul>
 <li><a href="#p21-breaking-change-alerts">⚠ P21 Breaking-Change Alerts</a></li>
+<li><a href="#2026-12-19">2026-12-19</a></li>
 <li><a href="#2026-12-16">2026-12-16</a></li>
 <li><a href="#2026-12-15">2026-12-15</a></li>
 <li><a href="#2026-12-14">2026-12-14</a></li>
@@ -785,6 +786,10 @@
 </ul>
 </blockquote>
 <hr />
+<h2 id="2026-12-19">2026-12-19</h2>
+<ul>
+<li><strong>docs:</strong> <a href="02-OData-API.html#read-pick-dates-by-sales-order-line-and-release">Read pick dates by sales order line and release</a> shows how to retrieve a scheduled release's pick date when the parent line has none and how to read transit days from the header. Verified on test build <code>26.1.6004.0</code>. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/349">#349</a>.</li>
+</ul>
 <h2 id="2026-12-16">2026-12-16</h2>
 <ul>
 <li><strong>docs:</strong> <strong><a href="03-Transaction-API.html#do-not-use-the-full-commission-flag-send-exclude_split_validation_flag-first">"Do not use the Full Commission flag": send <code>exclude_split_validation_flag</code> first</a></strong> — the order salesrep grid's <strong>Full Commission</strong> checkbox is <code>exclude_split_validation_flag</code>. A site business rule on <code>salesrep_id</code> refused a new rep row until the flag came <strong>before</strong> <code>salesrep_id</code> in the row's <code>Edits</code>; sending it after still failed. A row that only deletes a 0% secondary needs no flag. A rules-server 500 on the test tenant passed on retry. Verified on a 26.1 test tenant, then on production. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/346">#346</a>. — <em>@mrwuss</em></li>
@@ -1857,6 +1862,7 @@
             <div class="toc">
 <ul>
 <li><a href="#p21-breaking-change-alerts">⚠ P21 Breaking-Change Alerts</a></li>
+<li><a href="#2026-12-19">2026-12-19</a></li>
 <li><a href="#2026-12-16">2026-12-16</a></li>
 <li><a href="#2026-12-15">2026-12-15</a></li>
 <li><a href="#2026-12-14">2026-12-14</a></li>

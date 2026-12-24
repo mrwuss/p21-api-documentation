@@ -18,6 +18,10 @@ All notable changes to this documentation project are listed below, grouped by d
 
 ---
 
+## 2026-12-19
+
+- **docs:** [Read pick dates by sales order line and release](02-OData-API.md#read-pick-dates-by-sales-order-line-and-release) shows how to retrieve a scheduled release's pick date when the parent line has none and how to read transit days from the header. Verified on test build `26.1.6004.0`. Closes [#349](https://github.com/mrwuss/p21-api-documentation/issues/349).
+
 ## 2026-12-16
 
 - **docs:** **["Do not use the Full Commission flag": send `exclude_split_validation_flag` first](03-Transaction-API.md#do-not-use-the-full-commission-flag-send-exclude_split_validation_flag-first)** — the order salesrep grid's **Full Commission** checkbox is `exclude_split_validation_flag`. A site business rule on `salesrep_id` refused a new rep row until the flag came **before** `salesrep_id` in the row's `Edits`; sending it after still failed. A row that only deletes a 0% secondary needs no flag. A rules-server 500 on the test tenant passed on retry. Verified on a 26.1 test tenant, then on production. Closes [#346](https://github.com/mrwuss/p21-api-documentation/issues/346). — *@mrwuss*
