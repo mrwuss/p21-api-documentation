@@ -766,6 +766,7 @@
 <li><a href="#purchaseorder-service-a-duplicate-external_po_no">PurchaseOrder Service — A Duplicate external_po_no</a></li>
 <li><a href="#purchaseorder-service-acknowledging-a-line-and-its-ship-date">PurchaseOrder Service — Acknowledging a Line and Its Ship Date</a></li>
 <li><a href="#purchaseorderreceipt-service-receiving-a-po">PurchaseOrderReceipt Service — Receiving a PO</a></li>
+<li><a href="#landedcostdriver-service-changing-a-landed-cost-rate">LandedCostDriver Service — Changing a Landed Cost Rate</a></li>
 <li><a href="#convertpotovoucher-service-vouching-a-receipt">ConvertPOToVoucher Service — Vouching a Receipt</a></li>
 <li><a href="#inventory-returns-create-ship-and-vouch-partial-vouchers-key-on-line_number">Inventory Returns — Create, Ship, and Vouch (Partial Vouchers Key on line_number)</a></li>
 <li><a href="#vendor-service-creating-a-vendor-and-its-supplier">Vendor Service — Creating a Vendor (and Its Supplier)</a></li>
@@ -8051,6 +8052,111 @@ General Exception: This pick ticket has already been invoiced.
 <p><strong>Direct-ship POs (<code>po_type='D'</code>) cannot be received here at all</strong> — the window refuses because the linked sales-order lines are <code>'T'</code> status. That is by design; nothing is physically received on a direct ship.</p>
 </blockquote>
 <p><em>(The bin-context analysis and the Interactive fallback are <a href="https://github.com/AWestemeier">Alex Westemeier</a>'s; the header-only TAPI path was an open question in his notes and is verified here.)</em></p>
+<h3 id="landedcostdriver-service-changing-a-landed-cost-rate">LandedCostDriver Service — Changing a Landed Cost Rate</h3>
+<p>A landed cost driver adds freight or another adder to moving average cost when a PO is received. <code>LandedCostDriver</code> maintains the driver, including its rate (<code>multiplier</code>). <strong>P21 copies the rate onto the PO when the PO is created, and the receipt uses the PO's copy.</strong> A new rate therefore reaches POs created after the change. It does not reach POs that are already open.</p>
+<p><strong>Change the rate.</strong> Key the record on the driver and its type, then send only <code>multiplier</code>. <code>Status</code> is <code>New</code> for updates too: <a href="#upsert-semantics-keyed-rows-insert-when-absent">a keyed row that exists is updated</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;LandedCostDriver&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;UseCodeValues&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;Transactions&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">    </span><span class="nt">&quot;Status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;New&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;DataElements&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">      </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;FORM.form&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;Type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Form&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;Keys&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;company_id&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;landed_cost_driver_cd&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;landed_cost_category_cd&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;driver_type_code_no&quot;</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;Rows&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">        </span><span class="nt">&quot;Edits&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="p">{</span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;company_id&quot;</span><span class="p">,</span><span class="w">              </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ACME&quot;</span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;landed_cost_driver_cd&quot;</span><span class="p">,</span><span class="w">   </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;FREIGHT&quot;</span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;landed_cost_category_cd&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;LANDED&quot;</span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;driver_type_code_no&quot;</span><span class="p">,</span><span class="w">     </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Company&quot;</span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;multiplier&quot;</span><span class="p">,</span><span class="w">              </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0.03&quot;</span><span class="p">}</span>
+<span class="w">        </span><span class="p">],</span>
+<span class="w">        </span><span class="nt">&quot;RelativeDateEdits&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">      </span><span class="p">}]</span>
+<span class="w">    </span><span class="p">}]</span>
+<span class="w">  </span><span class="p">}]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li><code>multiplier</code> is a fraction: <code>0.03</code> is 3%.</li>
+<li>In the run only <code>multiplier</code>, <code>date_last_modified</code> and <code>last_maintained_by</code> changed in <code>landed_cost_driver</code>. No row was added, and the other drivers were unchanged.</li>
+<li>The example is for a driver of type <code>Company</code>. The definition declares more key fields (<code>supplier_id</code>, <code>item_id</code>, <code>location_id</code> and others) for the other types. Those were not tested.</li>
+<li><code>0</code> is accepted as a rate and saves.</li>
+<li>To read the driver first, use <a href="#reading-one-record-post-transactionget"><code>/transaction/get</code></a> with <code>ServiceName</code> <code>LandedCostDriver</code>, <code>DataElementName</code> <code>FORM.form</code> and the same four keys. Send the label <code>Company</code>: with its <code>driver_type_code_no</code> code, <code>710</code>, the read returned only the keys that were sent, with no error.</li>
+</ul>
+<p><strong>Where the rate is stored.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>landed_cost_driver</code></td>
+<td>The current rate (<code>multiplier</code>), used for the next PO</td>
+</tr>
+<tr>
+<td><code>lc_driver_x_tran</code>, <code>transaction_type_cd</code> <code>916</code></td>
+<td>The rate copied to a PO; <code>transaction_number</code> is the PO number</td>
+</tr>
+<tr>
+<td><code>lc_driver_x_tran</code>, <code>transaction_type_cd</code> <code>1220</code></td>
+<td>The rate used on a receipt; <code>transaction_number</code> is the receipt number</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Test.</strong> Four open POs, all created while the rate was 2%, were received in full with <a href="#purchaseorderreceipt-service-receiving-a-po"><code>PurchaseOrderReceipt</code></a>. The rate was changed between receipts:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Driver rate at receipt</th>
+<th>Rate on the PO</th>
+<th>Rate on the receipt</th>
+<th>Added to moving average cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2%</td>
+<td>2%</td>
+<td>2%</td>
+<td>2%</td>
+</tr>
+<tr>
+<td>3%</td>
+<td>2%</td>
+<td>2%</td>
+<td>2%</td>
+</tr>
+<tr>
+<td>0</td>
+<td>2%</td>
+<td>2%</td>
+<td>2%</td>
+</tr>
+<tr>
+<td>2% (restored)</td>
+<td>2%</td>
+<td>2%</td>
+<td>2%</td>
+</tr>
+</tbody>
+</table></div>
+<p>A production rate change shows the other half. After the rate went from 1% to 2%, every new PO carried 2%, starting with the first one, about three minutes later. The POs created before the change kept 1%, and 2,636 receipts posted over the next six weeks against those older POs used 1%.</p>
+<p><strong>What is not proven:</strong></p>
+<ul>
+<li><strong>Restart.</strong> Users created POs and posted receipts within minutes of the production change, so a restart is unlikely to be needed. Restarts were not logged, so this is evidence and not proof.</li>
+<li><strong>A rate of <code>0</code> on a new PO.</strong> The site rules server on the test tenant was refusing new POs (below), so no PO was created at <code>0</code> or <code>3%</code>. Create one PO and read its <code>916</code> row before you rely on <code>0</code> to turn the adder off.</li>
+<li><strong>Changing the copy on an open PO.</strong> Not attempted.</li>
+</ul>
+<blockquote>
+<p><strong>A new PO can fail because of the rules folder.</strong> <code>PurchaseOrder</code> returned <em>"Error executing rule at .../rules/api/rules/execute ... failed with status 500"</em> with <code>DirectoryNotFoundException</code> and <em>"Could not find a part of the path"</em>. The version folder that P21 looks for had been renamed on the share. It failed on all six attempts, unlike the one-off rules failure under <a href="#order-service-reassigning-the-salesrep">Order Service — Reassigning the Salesrep</a>, which passed on retry. Receiving an existing PO still worked.</p>
+</blockquote>
+<p>Verified on a 26.1 test tenant (December 2026) with receipts and moving average cost read back by SQL. The production figures are read-only queries. See <a href="https://github.com/mrwuss/p21-api-documentation/issues/354">#354</a>.</p>
 <h3 id="convertpotovoucher-service-vouching-a-receipt">ConvertPOToVoucher Service — Vouching a Receipt</h3>
 <p>Step three of <strong>build → receive → vouch</strong>, and another clean one-POST. Verified on 26.1 (August 2026) — voucher <strong>8000100</strong> against receipt 7000100, with the receipt line flipping to <code>vouch_complete='Y'</code>, <code>qty_vouched=2</code>.</p>
 <ul>
@@ -11625,6 +11731,7 @@ WHERE menu_name LIKE 'm[_]%';</code></p>
 <li><a href="#purchaseorder-service-a-duplicate-external_po_no">PurchaseOrder Service — A Duplicate external_po_no</a></li>
 <li><a href="#purchaseorder-service-acknowledging-a-line-and-its-ship-date">PurchaseOrder Service — Acknowledging a Line and Its Ship Date</a></li>
 <li><a href="#purchaseorderreceipt-service-receiving-a-po">PurchaseOrderReceipt Service — Receiving a PO</a></li>
+<li><a href="#landedcostdriver-service-changing-a-landed-cost-rate">LandedCostDriver Service — Changing a Landed Cost Rate</a></li>
 <li><a href="#convertpotovoucher-service-vouching-a-receipt">ConvertPOToVoucher Service — Vouching a Receipt</a></li>
 <li><a href="#inventory-returns-create-ship-and-vouch-partial-vouchers-key-on-line_number">Inventory Returns — Create, Ship, and Vouch (Partial Vouchers Key on line_number)</a></li>
 <li><a href="#vendor-service-creating-a-vendor-and-its-supplier">Vendor Service — Creating a Vendor (and Its Supplier)</a></li>
