@@ -79,6 +79,7 @@ Every task assumes you already have a token and (for Transaction/Interactive) th
 | Copy-ready payload files (JSON and XML, validator-verified) | [`examples/payloads/`](../examples/payloads/README.md) |
 | Send/receive **XML** instead of JSON | [03 § XML Payloads](03-Transaction-API.md#xml-payloads-content-negotiation) |
 | Get a service's schema, template, defaults | [03 § Endpoints](03-Transaction-API.md#endpoints) · committed full-field JSON in [`definitions/`](../definitions/README.md) |
+| Update **Supplier Ship Days** on the Purchasing tab | [03 § Updating Supplier Ship Days](03-Transaction-API.md#updating-supplier-ship-days) · [Python recipe](../examples/python/recipes/supplier_ship_days.py) |
 | **Update an existing record** (Status `"New"` + keys; `"Existing"` is broken) | [03 § Updating an Existing Contract](03-Transaction-API.md#updating-an-existing-contract) |
 | **Insert new keyed rows (upsert)** + one-tx-per-POST rule | [03 § Upsert Semantics](03-Transaction-API.md#upsert-semantics-keyed-rows-insert-when-absent) |
 | **Two lines came back as one** — same item twice, only the last quantity landed | [03 § Keys — Row Identity and the Collapse Trap](03-Transaction-API.md#keys-row-identity-and-the-collapse-trap) |

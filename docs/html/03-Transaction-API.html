@@ -4084,6 +4084,36 @@ successfully. Do you want to continue to retrieve? [Response: No]
 <blockquote>
 <p><strong>Verified</strong> on play 26.1.5950.0, 2026-10-17: the GL rows for the fixed-rebate invoice above, read over OData and through <code>accounting/gl</code>, matched line for line, and the RJ pair equalled <code>rebate_due</code> — <em>@mrwuss</em></p>
 </blockquote>
+<h4 id="updating-supplier-ship-days">Updating Supplier Ship Days</h4>
+<p>Use the <code>Supplier</code> service to set <strong>Ship Days</strong> on the Purchasing tab. This writes <code>supplier.ship_days</code>, the days from supplier shipment to expected receipt. The separate <code>supplier.transit_days</code> column stayed unchanged in both tests.</p>
+<p>Read the active record first with <code>GET /odataservice/odata/table/supplier?$filter=supplier_id eq 12345&amp;$select=supplier_id,delete_flag,ship_days,transit_days,date_last_modified</code>. Require exactly one active row. Compare the old value and modification timestamp with your reviewed snapshot before writing. This is an upsert and the read is not an atomic concurrency guard.</p>
+<p>Send a single transaction to <code>POST /api/v2/transaction</code> on the routed UI server. Replace the illustrative ID with an existing test supplier.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Supplier&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;UseCodeValues&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;IgnoreDisabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;Transactions&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">    </span><span class="nt">&quot;Status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;New&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;DataElements&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TABPAGE_1.tp_1_dw_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Form&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Keys&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;supplier_id&quot;</span><span class="p">],</span>
+<span class="w">        </span><span class="nt">&quot;Rows&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;Edits&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;supplier_id&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;12345&quot;</span><span class="p">}],</span><span class="w"> </span><span class="nt">&quot;RelativeDateEdits&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]}]</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TABPAGE_2.purchase&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Form&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Keys&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">        </span><span class="nt">&quot;Rows&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;Edits&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ship_days&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;3&quot;</span><span class="p">}],</span><span class="w"> </span><span class="nt">&quot;RelativeDateEdits&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]}]</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">}]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Check the transaction summary and read the row again through OData. Require the requested value and unchanged <code>transit_days</code>. If a request times out or the result is ambiguous, read back before retrying. To restore a previous number, submit that number as a string. To restore a previous null, use <code>{"Name":"ship_days","Value":"","IgnoreIfEmpty":false}</code> in the purchasing row. Verify null on read-back.</p>
+<p>The <a href="https://github.com/mrwuss/p21-api-documentation/blob/master/examples/python/recipes/supplier_ship_days.py">Python recipe</a> prints the payload by default. With test credentials configured, add <code>--execute</code> to submit. Omit <code>--expect</code> for a blank field or supply the expected previous number.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>examples/python/recipes/supplier_ship_days.py<span class="w"> </span>--supplier-id<span class="w"> </span><span class="m">12345</span><span class="w"> </span>--days<span class="w"> </span><span class="m">3</span>
+</code></pre></div>
+
+<p><strong>Verified on test build 26.1.6004.0.</strong> Tested both null → 3 → null and 3 → 4 → 3. Only Ship Days and audit fields changed in the supplier OData row. Restoring the value did not restore the prior audit fields.</p>
 <h4 id="updating-an-existing-contract">Updating an Existing Contract</h4>
 <p>Use <code>Status = "New"</code> to update existing contracts -- there is no separate "Update" or "Existing" status. The Transaction API distinguishes create from update by whether the FORM key fields land on an existing record:</p>
 <ul>
