@@ -2393,6 +2393,45 @@ Net COGS = 30.00 = `invoice_line.cogs_amount` = `vendor_rebate.after_rebate_cost
 
 > **Verified** on play 26.1.5950.0, 2026-10-17: the GL rows for the fixed-rebate invoice above, read over OData and through `accounting/gl`, matched line for line, and the RJ pair equalled `rebate_due` — *@mrwuss*
 
+#### Updating Supplier Ship Days
+
+Use the `Supplier` service to set **Ship Days** on the Purchasing tab. This writes `supplier.ship_days`, the days from supplier shipment to expected receipt. The separate `supplier.transit_days` column stayed unchanged in both tests.
+
+Read the active record first with `GET /odataservice/odata/table/supplier?$filter=supplier_id eq 12345&$select=supplier_id,delete_flag,ship_days,transit_days,date_last_modified`. Require exactly one active row. Compare the old value and modification timestamp with your reviewed snapshot before writing. This is an upsert and the read is not an atomic concurrency guard.
+
+Send a single transaction to `POST /api/v2/transaction` on the routed UI server. Replace the illustrative ID with an existing test supplier.
+
+```json
+{
+  "Name": "Supplier",
+  "UseCodeValues": false,
+  "IgnoreDisabled": false,
+  "Transactions": [{
+    "Status": "New",
+    "DataElements": [
+      {
+        "Name": "TABPAGE_1.tp_1_dw_1", "Type": "Form", "Keys": ["supplier_id"],
+        "Rows": [{"Edits": [{"Name": "supplier_id", "Value": "12345"}], "RelativeDateEdits": []}]
+      },
+      {
+        "Name": "TABPAGE_2.purchase", "Type": "Form", "Keys": [],
+        "Rows": [{"Edits": [{"Name": "ship_days", "Value": "3"}], "RelativeDateEdits": []}]
+      }
+    ]
+  }]
+}
+```
+
+Check the transaction summary and read the row again through OData. Require the requested value and unchanged `transit_days`. If a request times out or the result is ambiguous, read back before retrying. To restore a previous number, submit that number as a string. To restore a previous null, use `{"Name":"ship_days","Value":"","IgnoreIfEmpty":false}` in the purchasing row. Verify null on read-back.
+
+The [Python recipe](../examples/python/recipes/supplier_ship_days.py) prints the payload by default. With test credentials configured, add `--execute` to submit. Omit `--expect` for a blank field or supply the expected previous number.
+
+```bash
+python examples/python/recipes/supplier_ship_days.py --supplier-id 12345 --days 3
+```
+
+**Verified on test build 26.1.6004.0.** Tested both null → 3 → null and 3 → 4 → 3. Only Ship Days and audit fields changed in the supplier OData row. Restoring the value did not restore the prior audit fields.
+
 #### Updating an Existing Contract
 
 Use `Status = "New"` to update existing contracts -- there is no separate "Update" or "Existing" status. The Transaction API distinguishes create from update by whether the FORM key fields land on an existing record:

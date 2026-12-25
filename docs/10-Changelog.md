@@ -18,6 +18,10 @@ All notable changes to this documentation project are listed below, grouped by d
 
 ---
 
+## 2026-12-24
+
+- **docs:** [Update Supplier Ship Days](03-Transaction-API.md#updating-supplier-ship-days) with a keyed Transaction API request, OData verification and rollback to a number or null. Verified on test build `26.1.6004.0`. See [#352](https://github.com/mrwuss/p21-api-documentation/issues/352).
+
 ## 2026-12-19
 
 - **docs:** [Read pick dates by sales order line and release](02-OData-API.md#read-pick-dates-by-sales-order-line-and-release) shows how to retrieve a scheduled release's pick date when the parent line has none and how to read transit days from the header. Verified on test build `26.1.6004.0`. Closes [#349](https://github.com/mrwuss/p21-api-documentation/issues/349).
