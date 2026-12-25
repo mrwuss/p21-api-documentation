@@ -5984,7 +5984,7 @@ Both programs ran on the test tenant on 26.1.6004.0 against one line of an open 
 
 A landed cost driver adds freight or another adder to moving average cost when a PO is received. `LandedCostDriver` maintains the driver, including its rate (`multiplier`). **P21 copies the rate onto the PO when the PO is created, and the receipt uses the PO's copy.** A new rate therefore reaches POs created after the change. It does not reach POs that are already open.
 
-**Change the rate.** Key the record on the driver and its type, then send only `multiplier`:
+**Change the rate.** Key the record on the driver and its type, then send only `multiplier`. `Status` is `New` for updates too: [a keyed row that exists is updated](#upsert-semantics-keyed-rows-insert-when-absent).
 
 ```json
 {
@@ -6015,7 +6015,7 @@ A landed cost driver adds freight or another adder to moving average cost when a
 - In the run only `multiplier`, `date_last_modified` and `last_maintained_by` changed in `landed_cost_driver`. No row was added, and the other drivers were unchanged.
 - The example is for a driver of type `Company`. The definition declares more key fields (`supplier_id`, `item_id`, `location_id` and others) for the other types. Those were not tested.
 - `0` is accepted as a rate and saves.
-- To read the driver first, use [`/transaction/get`](#reading-one-record-post-transactionget) with `ServiceName` `LandedCostDriver`, `DataElementName` `FORM.form` and the same four keys. Send the label `Company`: with the code `710` the read returned only the keys that were sent, with no error.
+- To read the driver first, use [`/transaction/get`](#reading-one-record-post-transactionget) with `ServiceName` `LandedCostDriver`, `DataElementName` `FORM.form` and the same four keys. Send the label `Company`: with its `driver_type_code_no` code, `710`, the read returned only the keys that were sent, with no error.
 
 **Where the rate is stored.**
 
@@ -6042,7 +6042,7 @@ A production rate change shows the other half. After the rate went from 1% to 2%
 - **A rate of `0` on a new PO.** The site rules server on the test tenant was refusing new POs (below), so no PO was created at `0` or `3%`. Create one PO and read its `916` row before you rely on `0` to turn the adder off.
 - **Changing the copy on an open PO.** Not attempted.
 
-> **A new PO can fail because of the rules folder.** `PurchaseOrder` returned *"Error executing rule at .../rules/api/rules/execute ... failed with status 500"* with `DirectoryNotFoundException` and *"Could not find a part of the path"*. The version folder that P21 looks for had been renamed on the share. Unlike the passing failure described in the order rep notes, this one repeats on every attempt until the folder is back. Receiving an existing PO still worked.
+> **A new PO can fail because of the rules folder.** `PurchaseOrder` returned *"Error executing rule at .../rules/api/rules/execute ... failed with status 500"* with `DirectoryNotFoundException` and *"Could not find a part of the path"*. The version folder that P21 looks for had been renamed on the share. It failed on all six attempts, unlike the one-off rules failure under [Order Service — Reassigning the Salesrep](#order-service-reassigning-the-salesrep), which passed on retry. Receiving an existing PO still worked.
 
 Verified on a 26.1 test tenant (December 2026) with receipts and moving average cost read back by SQL. The production figures are read-only queries. See [#354](https://github.com/mrwuss/p21-api-documentation/issues/354).
 

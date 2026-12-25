@@ -8054,7 +8054,7 @@ General Exception: This pick ticket has already been invoiced.
 <p><em>(The bin-context analysis and the Interactive fallback are <a href="https://github.com/AWestemeier">Alex Westemeier</a>'s; the header-only TAPI path was an open question in his notes and is verified here.)</em></p>
 <h3 id="landedcostdriver-service-changing-a-landed-cost-rate">LandedCostDriver Service — Changing a Landed Cost Rate</h3>
 <p>A landed cost driver adds freight or another adder to moving average cost when a PO is received. <code>LandedCostDriver</code> maintains the driver, including its rate (<code>multiplier</code>). <strong>P21 copies the rate onto the PO when the PO is created, and the receipt uses the PO's copy.</strong> A new rate therefore reaches POs created after the change. It does not reach POs that are already open.</p>
-<p><strong>Change the rate.</strong> Key the record on the driver and its type, then send only <code>multiplier</code>:</p>
+<p><strong>Change the rate.</strong> Key the record on the driver and its type, then send only <code>multiplier</code>. <code>Status</code> is <code>New</code> for updates too: <a href="#upsert-semantics-keyed-rows-insert-when-absent">a keyed row that exists is updated</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;LandedCostDriver&quot;</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">&quot;UseCodeValues&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
@@ -8084,7 +8084,7 @@ General Exception: This pick ticket has already been invoiced.
 <li>In the run only <code>multiplier</code>, <code>date_last_modified</code> and <code>last_maintained_by</code> changed in <code>landed_cost_driver</code>. No row was added, and the other drivers were unchanged.</li>
 <li>The example is for a driver of type <code>Company</code>. The definition declares more key fields (<code>supplier_id</code>, <code>item_id</code>, <code>location_id</code> and others) for the other types. Those were not tested.</li>
 <li><code>0</code> is accepted as a rate and saves.</li>
-<li>To read the driver first, use <a href="#reading-one-record-post-transactionget"><code>/transaction/get</code></a> with <code>ServiceName</code> <code>LandedCostDriver</code>, <code>DataElementName</code> <code>FORM.form</code> and the same four keys. Send the label <code>Company</code>: with the code <code>710</code> the read returned only the keys that were sent, with no error.</li>
+<li>To read the driver first, use <a href="#reading-one-record-post-transactionget"><code>/transaction/get</code></a> with <code>ServiceName</code> <code>LandedCostDriver</code>, <code>DataElementName</code> <code>FORM.form</code> and the same four keys. Send the label <code>Company</code>: with its <code>driver_type_code_no</code> code, <code>710</code>, the read returned only the keys that were sent, with no error.</li>
 </ul>
 <p><strong>Where the rate is stored.</strong></p>
 <div class="table-wrap"><table>
@@ -8154,7 +8154,7 @@ General Exception: This pick ticket has already been invoiced.
 <li><strong>Changing the copy on an open PO.</strong> Not attempted.</li>
 </ul>
 <blockquote>
-<p><strong>A new PO can fail because of the rules folder.</strong> <code>PurchaseOrder</code> returned <em>"Error executing rule at .../rules/api/rules/execute ... failed with status 500"</em> with <code>DirectoryNotFoundException</code> and <em>"Could not find a part of the path"</em>. The version folder that P21 looks for had been renamed on the share. Unlike the passing failure described in the order rep notes, this one repeats on every attempt until the folder is back. Receiving an existing PO still worked.</p>
+<p><strong>A new PO can fail because of the rules folder.</strong> <code>PurchaseOrder</code> returned <em>"Error executing rule at .../rules/api/rules/execute ... failed with status 500"</em> with <code>DirectoryNotFoundException</code> and <em>"Could not find a part of the path"</em>. The version folder that P21 looks for had been renamed on the share. It failed on all six attempts, unlike the one-off rules failure under <a href="#order-service-reassigning-the-salesrep">Order Service — Reassigning the Salesrep</a>, which passed on retry. Receiving an existing PO still worked.</p>
 </blockquote>
 <p>Verified on a 26.1 test tenant (December 2026) with receipts and moving average cost read back by SQL. The production figures are read-only queries. See <a href="https://github.com/mrwuss/p21-api-documentation/issues/354">#354</a>.</p>
 <h3 id="convertpotovoucher-service-vouching-a-receipt">ConvertPOToVoucher Service — Vouching a Receipt</h3>
