@@ -5980,6 +5980,72 @@ Both programs ran on the test tenant on 26.1.6004.0 against one line of an open 
 
 *(The bin-context analysis and the Interactive fallback are [Alex Westemeier](https://github.com/AWestemeier)'s; the header-only TAPI path was an open question in his notes and is verified here.)*
 
+### LandedCostDriver Service — Changing a Landed Cost Rate
+
+A landed cost driver adds freight or another adder to moving average cost when a PO is received. `LandedCostDriver` maintains the driver, including its rate (`multiplier`). **P21 copies the rate onto the PO when the PO is created, and the receipt uses the PO's copy.** A new rate therefore reaches POs created after the change. It does not reach POs that are already open.
+
+**Change the rate.** Key the record on the driver and its type, then send only `multiplier`:
+
+```json
+{
+  "Name": "LandedCostDriver",
+  "UseCodeValues": false,
+  "Transactions": [{
+    "Status": "New",
+    "DataElements": [{
+      "Name": "FORM.form",
+      "Type": "Form",
+      "Keys": ["company_id", "landed_cost_driver_cd", "landed_cost_category_cd", "driver_type_code_no"],
+      "Rows": [{
+        "Edits": [
+          {"Name": "company_id",              "Value": "ACME"},
+          {"Name": "landed_cost_driver_cd",   "Value": "FREIGHT"},
+          {"Name": "landed_cost_category_cd", "Value": "LANDED"},
+          {"Name": "driver_type_code_no",     "Value": "Company"},
+          {"Name": "multiplier",              "Value": "0.03"}
+        ],
+        "RelativeDateEdits": []
+      }]
+    }]
+  }]
+}
+```
+
+- `multiplier` is a fraction: `0.03` is 3%.
+- In the run only `multiplier`, `date_last_modified` and `last_maintained_by` changed in `landed_cost_driver`. No row was added, and the other drivers were unchanged.
+- The example is for a driver of type `Company`. The definition declares more key fields (`supplier_id`, `item_id`, `location_id` and others) for the other types. Those were not tested.
+- `0` is accepted as a rate and saves.
+- To read the driver first, use [`/transaction/get`](#reading-one-record-post-transactionget) with `ServiceName` `LandedCostDriver`, `DataElementName` `FORM.form` and the same four keys. Send the label `Company`: with the code `710` the read returned only the keys that were sent, with no error.
+
+**Where the rate is stored.**
+
+| Table | Holds |
+|---|---|
+| `landed_cost_driver` | The current rate (`multiplier`), used for the next PO |
+| `lc_driver_x_tran`, `transaction_type_cd` `916` | The rate copied to a PO; `transaction_number` is the PO number |
+| `lc_driver_x_tran`, `transaction_type_cd` `1220` | The rate used on a receipt; `transaction_number` is the receipt number |
+
+**Test.** Four open POs, all created while the rate was 2%, were received in full with [`PurchaseOrderReceipt`](#purchaseorderreceipt-service-receiving-a-po). The rate was changed between receipts:
+
+| Driver rate at receipt | Rate on the PO | Rate on the receipt | Added to moving average cost |
+|---|---|---|---|
+| 2% | 2% | 2% | 2% |
+| 3% | 2% | 2% | 2% |
+| 0 | 2% | 2% | 2% |
+| 2% (restored) | 2% | 2% | 2% |
+
+A production rate change shows the other half. After the rate went from 1% to 2%, every new PO carried 2%, starting with the first one, about three minutes later. The POs created before the change kept 1%, and 2,636 receipts posted over the next six weeks against those older POs used 1%.
+
+**What is not proven:**
+
+- **Restart.** Users created POs and posted receipts within minutes of the production change, so a restart is unlikely to be needed. Restarts were not logged, so this is evidence and not proof.
+- **A rate of `0` on a new PO.** The site rules server on the test tenant was refusing new POs (below), so no PO was created at `0` or `3%`. Create one PO and read its `916` row before you rely on `0` to turn the adder off.
+- **Changing the copy on an open PO.** Not attempted.
+
+> **A new PO can fail because of the rules folder.** `PurchaseOrder` returned *"Error executing rule at .../rules/api/rules/execute ... failed with status 500"* with `DirectoryNotFoundException` and *"Could not find a part of the path"*. The version folder that P21 looks for had been renamed on the share. Unlike the passing failure described in the order rep notes, this one repeats on every attempt until the folder is back. Receiving an existing PO still worked.
+
+Verified on a 26.1 test tenant (December 2026) with receipts and moving average cost read back by SQL. The production figures are read-only queries. See [#354](https://github.com/mrwuss/p21-api-documentation/issues/354).
+
 ### ConvertPOToVoucher Service — Vouching a Receipt
 
 Step three of **build → receive → vouch**, and another clean one-POST. Verified on 26.1 (August 2026) — voucher **8000100** against receipt 7000100, with the receipt line flipping to `vouch_complete='Y'`, `qty_vouched=2`.
