@@ -699,6 +699,74 @@ If something downstream keys off `inv_loc.date_last_modified` (a sync job, a "re
 
 > **Credit:** *@mrwuss* — verified on production 26.1, October 2026, with SQL read-back ([#175](https://github.com/mrwuss/p21-api-documentation/issues/175)).
 
+**`LocationSuppliers.list[].LocCost` sets the cost for one location.** It writes `inventory_supplier_x_loc.loc_cost`. The row for the supplier and location must already exist. Find it by `SupplierId` and `LocationId`, not by its position in the list:
+
+<!-- tabs -->
+
+**Python**
+
+```python
+"""Set the supplier cost for one location. httpx only."""
+from urllib.parse import quote
+
+import httpx
+
+
+def set_location_cost(client: httpx.Client, item_id: str, supplier_id: int, location_id: int, cost: float) -> None:
+    """client: base_url and the Authorization, Accept and Content-Type headers are already set."""
+    url = f"/api/inventory/parts/{quote(item_id, safe='')}"
+    props = {"extendedproperties": "Locations,Suppliers,LocationSuppliers,UnitsOfMeasure"}
+    response = client.get(url, params=props)
+    response.raise_for_status()
+    item = response.json()
+    item.pop("ExtendedDesc", None)  # not edited here; left out, P21 keeps the stored text
+    rows = [
+        row
+        for row in item["LocationSuppliers"]["list"]
+        if int(row["SupplierId"]) == supplier_id and int(row["LocationId"]) == location_id
+    ]
+    if len(rows) != 1:
+        raise ValueError(f"{len(rows)} rows for supplier {supplier_id} at location {location_id}")
+    rows[0]["LocCost"] = cost
+    client.put(url, json=item).raise_for_status()
+```
+
+**C#**
+
+```csharp
+using System.Text;
+using System.Text.Json.Nodes;
+
+// client: BaseAddress and the Authorization and Accept headers are already set.
+static async Task SetLocationCostAsync(HttpClient client, string itemId, int supplierId, int locationId, decimal cost)
+{
+    var path = $"api/inventory/parts/{Uri.EscapeDataString(itemId)}";
+    var text = await client.GetStringAsync(
+        path + "?extendedproperties=Locations,Suppliers,LocationSuppliers,UnitsOfMeasure");
+    var item = JsonNode.Parse(text)!.AsObject();
+    item.Remove("ExtendedDesc"); // not edited here; left out, P21 keeps the stored text
+    var rows = item["LocationSuppliers"]!["list"]!.AsArray()
+        .Where(r => (int)r!["SupplierId"]!.GetValue<decimal>() == supplierId
+                 && (int)r["LocationId"]!.GetValue<decimal>() == locationId)
+        .ToList();
+    if (rows.Count != 1)
+        throw new InvalidOperationException($"{rows.Count} rows for supplier {supplierId} at location {locationId}");
+    rows[0]!["LocCost"] = cost;
+    var body = new StringContent(item.ToJsonString(), Encoding.UTF8, "application/json");
+    (await client.PutAsync(path, body)).EnsureSuccessStatusCode();
+}
+```
+
+<!-- /tabs -->
+
+The write was verified from Python. The C# version compiles and passes the same offline check, and was not run against P21.
+
+A column-by-column comparison of `inv_mast`, `inv_loc`, `inventory_supplier` and `inventory_supplier_x_loc` before and after showed only the edited value and P21's own date and user stamps. One PUT can carry location groups, supplier costs, list prices and location costs together.
+
+PUTs for different items can run at the same time. Four at once saved 121 items a minute on a quiet test tenant, against 39 one at a time, with no lock errors. Each run was only 22 items, so measure your own tenant before you plan around those rates. Do not send two PUTs for the same item at once. Each carries the whole item, so the later one can put back a value the earlier one changed. That case was not tested.
+
+> **Credit:** *@mrwuss* — verified on a 26.1.6004.0 test tenant, December 2026, with SQL read-back ([#358](https://github.com/mrwuss/p21-api-documentation/issues/358)).
+
 **Runnable example (`ListPrice` + `Stockable`):** [`inventory_update_list_price_stockable.py`](../examples/python/recipes/inventory_update_list_price_stockable.py) and `examples/csharp/Recipes/InventoryUpdateListPriceStockable.cs` (Recipes menu 28) GET the item with `extendedproperties=Locations,Suppliers,LocationSuppliers,UnitsOfMeasure`, change one supplier's `ListPrice` and one location's `Stockable` (`Y`/`N`) in that payload, PUT it back, and verify through both the REST GET and OData (`inventory_supplier.list_price`, `inv_loc.stockable`). They then PUT the original values back and verify the restore. The C# version parses the GET with dates left as strings, so the PUT sends them back unchanged. Python and C# examples run on play 26.1.5950.0, 2026-10-10, on a throwaway item: change and restore both read back exactly.
 
 This API is the recommended path for `inv_loc` modifications generally: the Interactive API's Item window keeps its location GL account fields (TABPAGE_24) **read-only**, so they cannot be edited there either.
@@ -2561,6 +2629,21 @@ GET {base}/api/inventory/parts/help/operations/GetItemPrices
 ```
 
 That help page is also where the XML request/response schemas come from, and it is per-tenant — prefer it over this table if the two ever disagree.
+
+**`orderDate` picks the price page in force on that date.** Send a future date to check a price page before it takes effect. The response names the page in `PricePageUid` and its rate in `CalcValue`:
+
+```http
+POST /api/inventory/parts/prices?companyId=ACME&customerId=10&salesLocId=100&orderDate=2027-01-04
+```
+
+| `orderDate` | `PricePageUid` | `CalcValue` |
+|---|---|---|
+| `2026-12-26` | the page that ends 2026-12-31 | that page's rate |
+| `2027-01-04` | the page that starts 2027-01-01 | that page's rate |
+
+**`PricePageUid` is `0` when the matching page has nothing to price from.** A page that reads the supplier's list price does not price an item whose supplier list price is zero. P21 returns HTTP 200, `PricePageUid: 0` and `CalcValue: 1`, and `UnitPrice` can be `0` or another nonzero price. Check `PricePageUid`, not only the price.
+
+*(@mrwuss, 26.1.6004.0 test tenant, 2026-12-25, [#358](https://github.com/mrwuss/p21-api-documentation/issues/358).)*
 
 **Request body** — a JSON array or an XML `ArrayOfItemPriceInfo` of per-item objects. Verified minimum: `ItemId` + `SourceLocId`. Also accepted per item: `CustomerPartNo`, `UnitQuantity`, `UnitSize`, `UOM`, `PriceUom` (all optional — P21 defaults `UOM`/`PriceUom` to the item's base unit when omitted).
 
