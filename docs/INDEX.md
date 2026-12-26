@@ -131,6 +131,7 @@ Every task assumes you already have a token and (for Transaction/Interactive) th
 | A record load returns **`Status: 3`** with *"You have tasks associated with this transaction"* | [04 § An open task prompts on load](04-Interactive-API.md#an-open-task-prompts-on-load-and-blocks-an-api-load) — shown to the task's assignees while it is open; answer `cb_2` |
 | Write a **note on a production order** (`note_type_cd` 2758) | [04 § Production Order Notes](04-Interactive-API.md#production-order-notes-header) — Interactive only; `/transaction` reports success and writes nothing ([why](14-Breaking-Changes.md#8-ignoredisabled-true-reports-success-on-writes-that-write-nothing)) |
 | Write an **item / customer / supplier note** | [03 § Commands Endpoint](03-Transaction-API.md#request-shape) — one stateless POST · or [04 § Standalone Notepad Windows](04-Interactive-API.md#standalone-notepad-windows-itemcustomersupplier), where the mandatory area picker is `cb_selectall` via `/tools` |
+| Add **many item notes** quickly, delete one, or fix a note with a **wrong `entry_date`** | [03 § Adding many item notes](03-Transaction-API.md#adding-many-item-notes) — one POST per note, several at once; always send `entry_date` |
 | Call a **commands-only** service (notepads, reverse payment, slab adjustment) | [03 § Commands Endpoint](03-Transaction-API.md#commands-endpoint) — request shape and `Action` codes |
 | Get an async **callback** instead of polling | [03 § Callbacks instead of polling](03-Transaction-API.md#callbacks-instead-of-polling) |
 | Fetch **one record by key** over OData | [02 § The other OData surface](02-OData-API.md#the-other-odata-surface-dataerpviewsv1) — `/data/erp/views/v1/{view}('key')` |
@@ -271,6 +272,7 @@ Every task assumes you already have a token and (for Transaction/Interactive) th
 | Verify a save actually persisted | [04 § Verifying Writes](04-Interactive-API.md#verifying-writes-dont-trust-save-status-alone) |
 | PO notepad notes (header vs line) | [04 § PurchaseOrder Notepad Writes](04-Interactive-API.md#purchaseorder-notepad-writes-header-vs-line) |
 | Bulk/batch interactive work (session reuse, error recovery) | [09 Batch Processing Patterns](09-Batch-Processing-Patterns.md) |
+| Send **all of a tab's fields in one `/v2/change`**, and what it saves | [09 § One Change Request per Tab](09-Batch-Processing-Patterns.md#one-change-request-per-tab) |
 | Intermittent "Unexpected Response Window" in production | [07 Session Pool Troubleshooting](07-Session-Pool-Troubleshooting.md) |
 
 ## Production & manufacturing

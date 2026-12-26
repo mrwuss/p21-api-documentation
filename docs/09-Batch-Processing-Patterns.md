@@ -5423,6 +5423,29 @@ The orders are independent, so they could run in parallel; that has not been tes
 
 ---
 
+## One Change Request per Tab
+
+`PUT /v2/change` takes a `List`, so all of a tab's fields can go in one request. On `SalesPricePage` this gives the same record as one request per field, but it saves less time than the drop in calls suggests: P21 still runs each field's own processing.
+
+Measured on a 26.1 test tenant, December 2026, by copying existing price pages. Field entry only, the same 22 pages entered both ways and not saved:
+
+| Method | Calls per page | Seconds per page |
+|---|---|---|
+| One request per field | 21.5 | 0.47 |
+| One request per tab | 5.0 | 0.35 |
+
+A separate run saved 43 copies, 23 per field and 20 per tab. Every copy matched its source on the page and its child tables, apart from the values the run set on purpose, row keys and audit stamps. The whole job (create, link to books, set dates, read back) ran at about 24 and 27 pages a minute with one session. Those two groups were different pages, so treat that pair as approximate.
+
+**Rules:**
+
+1. Keep the fields in the order the window needs. The list is applied in order (see [Field Order Requirements](08-SalesPricePage-Codes.md#field-order-requirements)).
+2. If the request is refused, close the window without saving. The list [stops at the first refusal and is not atomic](14-Breaking-Changes.md#6-batched-v2change-is-not-atomic-it-is-sequential-and-fail-fast), so earlier fields are already entered.
+3. Read the saved record back and compare every field.
+
+**Child keys change on save.** Saving an existing page rebuilds some of its child rows with new key values, even when their contents do not change. Compare child rows by content, and do not store their keys.
+
+---
+
 ## Performance Summary
 
 Measured from production use creating and managing 700+ price pages:
