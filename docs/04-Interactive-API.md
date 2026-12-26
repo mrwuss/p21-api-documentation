@@ -5598,6 +5598,64 @@ More from order entry in the window:
 - **The window can open in quote mode** — set `quote = OFF` first. See [Set `quote` to `OFF` first](#set-quote-to-off-first-the-window-can-open-in-quote-mode).
 - **Front-counter invoice in the same save.** `TABPAGE_1.order.fc_create_invoice = ON`, with `quote = OFF` on a stocked line, creates the pick ticket and the invoice in the order's own save. *(@mrwuss, play 26.1, October 2026, [#169](https://github.com/mrwuss/p21-api-documentation/issues/169).)*
 
+### Prompts that order entry raises
+
+Entering an order in the `Order` window can raise these prompts. Each one blocks the window: the call that raised it returns `Status: 3` with a `windowopened` event.
+
+| Raised by | Window class and title | It asks | Buttons |
+|---|---|---|---|
+| `requested_date` on `TABPAGE_1.order` | `w_response_common`, "Order Processing" | Which of the order's other dates to change. A form with five flags in `_dw_common`; on a new order `update_line_required` was `Y` and `update_hdr_expedite` was `N` | `cb_ok`, `cb_cancel` |
+| `oe_order_item_id` on `TP_ITEMS.items`, for an assembly | `w_message`, "Epicor Prophet 21 - Startup" | *"Item … is defined as an assembly.  Proceed with processing as an assembly?"* | `cb_1` Yes, `cb_2` No, `cb_3` Cancel |
+| The save (`PUT /v2/data`), for a customer over the credit limit | `w_message`, "Epicor Prophet 21 - Startup" | *"The customer has exceeded their credit limit.  Do you want to continue?"* | `cb_1` Yes, `cb_2` No, `cb_3` (labelled "3") |
+
+After `cb_1` on the credit limit prompt the save went through: the answer returned `Status: 1` with a `keygenerated` event that holds the new `order_no`. Send no second save.
+
+**The two `w_message` prompts have the same class, title and `cb_1`, so tell them apart by their text.** `GET /v2/window` and `GET /v2/tools` do not return the text. It is in the HTTP 400 of any call that the open message blocks. Selecting the tab that is already open is a call that changes nothing:
+
+```json
+{"ErrorMessage": "Unable to process request on window {order window} since response window {popup} blocks it: w_message (Epicor Prophet 21 - Startup) - The customer has exceeded their credit limit.  Do you want to continue?."}
+```
+
+Answer only the prompts you expect, and stop at any other. `cb_1` on an unknown message can accept something you did not intend. This fragment uses the repository's [`InteractiveSession`](../examples/python/common/interactive_session.py) helper:
+
+```python
+ANSWERS = [  # window class, text it must contain, button
+    ("w_response_common", "", "cb_ok"),
+    ("w_message", "defined as an assembly", "cb_1"),
+    ("w_message", "exceeded their credit limit", "cb_1"),
+]
+
+
+def prompt_text(session, order_window, tab):
+    """The text of an open w_message: the HTTP 400 of a call that the message blocks."""
+    r = session.http.put(f"{session.base}/v2/tab", json={"WindowId": order_window, "PageName": tab})
+    return r.json().get("ErrorMessage", "") if r.status_code == 400 else ""
+
+
+def settle(session, result, order_window, tab):
+    """Answer the expected prompts in turn. Raise on any other, without an answer."""
+    while status_code(result) == BLOCKED:
+        popup = popup_ids(result)[0]
+        name = session.window_name(popup)
+        text = prompt_text(session, order_window, tab) if name == "w_message" else ""
+        button = next((b for w, t, b in ANSWERS if w == name and t in text), None)
+        if button is None:
+            raise RuntimeError(f"Unexpected prompt, not answered: {name} {text[:300]}")
+        result = session.run_tool(popup, button)
+    return result
+```
+
+Pass every result through it, with the tab that is open at that moment: `settle(session, session.save(window), window, "TP_ITEMS")`.
+
+> Full runnable version of the order flow, in Python and C#: [order-with-assembly](recipes/order-with-assembly.md)
+
+Two refusals from the same tests, both without a prompt:
+
+- The item is refused until the header is complete: *"Contact Id is required."*, *"Po No is required."*
+- `po_cost` on the line was disabled for one of the items. The change returned HTTP 400 with *"Column is disabled: po_cost"*, and the order saved without it.
+
+*Verified on a 26.1 test tenant, December 2026. Eight orders were entered, read back and cancelled; three of them met the credit limit prompt. The fragment above ran for the date and assembly prompts in a session that ended without a save.*
+
 ---
 
 ## Data Structures Reference
