@@ -2601,6 +2601,66 @@ Transaction 1: SHIP_TOS.ship_tos: Error processing data element: ship_tos : Inva
 <p><strong>A <code>204</code> empties the entire response, not just that step.</strong> One unrecognised action mid-batch and you get a zero-length body — no <code>Results</code> array, no per-step statuses, nothing to inspect about the steps that <em>did</em> run. Parse defensively: check for a body before calling <code>.json()</code>, and treat a 204 as "the batch told you nothing", not as success. <code>DetailLevel</code> was <code>0</code>/<code>1</code>/<code>2</code> across these probes with no observable difference; its effect is undocumented.</p>
 <p><strong>This is the sanctioned path for notepads.</strong> Verified end-to-end on 26.1 (August 2026): the payload above wrote an item note — including satisfying the mandatory <strong>drag-and-drop area selector</strong> via <code>Action 5</code> (select a row in <code>tp_17_dw_dragdrop</code>) then <code>Action 9</code> (<code>cb_select</code>) — returned <code>savesucceeded</code>, and the row was confirmed in the <code>note</code> table. See <a href="#limitations">Limitations</a> for how this relates to the <code>/transaction</code> endpoint's refusal of the same services.</p>
 </blockquote>
+<h4 id="adding-many-item-notes">Adding many item notes</h4>
+<p>One POST per note is enough. The interactive route needs a session and about 15 calls for the same note. Send the steps above with every date in the <code>Action 2</code> list:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">&quot;Action&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;DetailLevel&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Args&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;List&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;TabName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TABPAGE_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;DatawindowName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tp_1_dw_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;FieldName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;inv_mast_item_id&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;WIDGET-001&quot;</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;TabName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TABPAGE_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;DatawindowName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tp_1_dw_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;FieldName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;topic&quot;</span><span class="p">,</span><span class="w">            </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;API NOTE&quot;</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;TabName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TABPAGE_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;DatawindowName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tp_1_dw_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;FieldName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;note&quot;</span><span class="p">,</span><span class="w">             </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Note text&quot;</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;TabName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TABPAGE_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;DatawindowName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tp_1_dw_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;FieldName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;activation_date&quot;</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-25 00:00:00&quot;</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;TabName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TABPAGE_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;DatawindowName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tp_1_dw_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;FieldName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;expiration_date&quot;</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2049-12-31&quot;</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;TabName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TABPAGE_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;DatawindowName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tp_1_dw_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;FieldName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mandatory&quot;</span><span class="p">,</span><span class="w">        </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;N&quot;</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;TabName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TABPAGE_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;DatawindowName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tp_1_dw_1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;FieldName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;entry_date&quot;</span><span class="p">,</span><span class="w">       </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-25&quot;</span><span class="p">}]}}</span>
+</code></pre></div>
+
+<ul>
+<li><strong>Always send <code>entry_date</code>.</strong> Left out, P21 fills it, and the default can be wrong: 55 of 112 notes were stored with a date 34 days in the past, and the save still reported <code>savesucceeded</code>. With the field sent, 28 of 28 notes held the right date. The likely cause is a pooled worker that keeps the date it started with; that was not traced. Do not trust a defaulted date from this endpoint.</li>
+<li><strong>Find the area's row first.</strong> <code>Action 5</code> takes a row number, not an area name. Read <code>tp_17_dw_dragdrop</code> once from an open <code>ItemNotepad</code> window, take the row of the area you want, and check <code>note_area</code> after each save.</li>
+<li><strong>A refused field empties the whole answer.</strong> An invalid value in the <code>Action 2</code> list returned HTTP 204 with no body, and nothing was saved. The interactive window returns HTTP 400 and the reason for the same value, so use it to find out what was refused.</li>
+<li><strong>After any failure, look for the note before you retry.</strong> P21 accepts duplicate notes.</li>
+<li><strong>To delete a note</strong>, send <code>inv_mast_item_id</code>, then <code>note_id</code>, then <code>delete_flag</code> = <code>Y</code>, and save. It is a soft delete: <code>note.row_status_flag</code> becomes <code>700</code>. The window shows the field as <code>704</code> or <code>700</code>, but <code>Delete</code>, <code>Deleted</code> and <code>700</code> are refused as <code>Invalid delete_flag value</code>.</li>
+</ul>
+<p>Several requests can run at once on one token, with no interactive session to share:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Requests at once</th>
+<th>Notes</th>
+<th>Notes a minute</th>
+<th>Mean seconds a request</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>27</td>
+<td>122</td>
+<td>0.30</td>
+</tr>
+<tr>
+<td>2</td>
+<td>27</td>
+<td>385</td>
+<td>0.20</td>
+</tr>
+<tr>
+<td>4</td>
+<td>27</td>
+<td>658</td>
+<td>0.20</td>
+</tr>
+<tr>
+<td>6</td>
+<td>27</td>
+<td>923</td>
+<td>0.21</td>
+</tr>
+</tbody>
+</table></div>
+<p>The rates include a SQL read before and after each note, and leave out the first note of each step. No request failed, and no note was lost, doubled or given a wrong area. Each step lasted 2 to 14 seconds on an otherwise idle tenant, so measure your own before you rely on a long run. More than 6 at once was not tried.</p>
+<blockquote>
+<p><strong>Verified</strong> on a 26.1 test tenant, 2026-12-25 (<a href="https://github.com/mrwuss/p21-api-documentation/issues/356">#356</a>): 140 notes on 28 items, each read back from <code>note</code> and <code>note_area</code>, then all 140 deleted the same way.</p>
+</blockquote>
 <hr />
 <h2 id="special-scenarios">Special Scenarios</h2>
 <h3 id="field-and-dataelement-ordering">Field and DataElement Ordering</h3>

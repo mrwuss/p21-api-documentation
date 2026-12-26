@@ -1235,6 +1235,40 @@ Verified against a 26.1 tenant (August 2026) by running each value and reading t
 
 > **This is the sanctioned path for notepads.** Verified end-to-end on 26.1 (August 2026): the payload above wrote an item note — including satisfying the mandatory **drag-and-drop area selector** via `Action 5` (select a row in `tp_17_dw_dragdrop`) then `Action 9` (`cb_select`) — returned `savesucceeded`, and the row was confirmed in the `note` table. See [Limitations](#limitations) for how this relates to the `/transaction` endpoint's refusal of the same services.
 
+#### Adding many item notes
+
+One POST per note is enough. The interactive route needs a session and about 15 calls for the same note. Send the steps above with every date in the `Action 2` list:
+
+```json
+{"Action": 2, "DetailLevel": 0, "Args": {"List": [
+    {"TabName": "TABPAGE_1", "DatawindowName": "tp_1_dw_1", "FieldName": "inv_mast_item_id", "Value": "WIDGET-001"},
+    {"TabName": "TABPAGE_1", "DatawindowName": "tp_1_dw_1", "FieldName": "topic",            "Value": "API NOTE"},
+    {"TabName": "TABPAGE_1", "DatawindowName": "tp_1_dw_1", "FieldName": "note",             "Value": "Note text"},
+    {"TabName": "TABPAGE_1", "DatawindowName": "tp_1_dw_1", "FieldName": "activation_date",  "Value": "2026-12-25 00:00:00"},
+    {"TabName": "TABPAGE_1", "DatawindowName": "tp_1_dw_1", "FieldName": "expiration_date",  "Value": "2049-12-31"},
+    {"TabName": "TABPAGE_1", "DatawindowName": "tp_1_dw_1", "FieldName": "mandatory",        "Value": "N"},
+    {"TabName": "TABPAGE_1", "DatawindowName": "tp_1_dw_1", "FieldName": "entry_date",       "Value": "2026-12-25"}]}}
+```
+
+- **Always send `entry_date`.** Left out, P21 fills it, and the default can be wrong: 55 of 112 notes were stored with a date 34 days in the past, and the save still reported `savesucceeded`. With the field sent, 28 of 28 notes held the right date. The likely cause is a pooled worker that keeps the date it started with; that was not traced. Do not trust a defaulted date from this endpoint.
+- **Find the area's row first.** `Action 5` takes a row number, not an area name. Read `tp_17_dw_dragdrop` once from an open `ItemNotepad` window, take the row of the area you want, and check `note_area` after each save.
+- **A refused field empties the whole answer.** An invalid value in the `Action 2` list returned HTTP 204 with no body, and nothing was saved. The interactive window returns HTTP 400 and the reason for the same value, so use it to find out what was refused.
+- **After any failure, look for the note before you retry.** P21 accepts duplicate notes.
+- **To delete a note**, send `inv_mast_item_id`, then `note_id`, then `delete_flag` = `Y`, and save. It is a soft delete: `note.row_status_flag` becomes `700`. The window shows the field as `704` or `700`, but `Delete`, `Deleted` and `700` are refused as `Invalid delete_flag value`.
+
+Several requests can run at once on one token, with no interactive session to share:
+
+| Requests at once | Notes | Notes a minute | Mean seconds a request |
+|---|---|---|---|
+| 1 | 27 | 122 | 0.30 |
+| 2 | 27 | 385 | 0.20 |
+| 4 | 27 | 658 | 0.20 |
+| 6 | 27 | 923 | 0.21 |
+
+The rates include a SQL read before and after each note, and leave out the first note of each step. No request failed, and no note was lost, doubled or given a wrong area. Each step lasted 2 to 14 seconds on an otherwise idle tenant, so measure your own before you rely on a long run. More than 6 at once was not tried.
+
+> **Verified** on a 26.1 test tenant, 2026-12-25 ([#356](https://github.com/mrwuss/p21-api-documentation/issues/356)): 140 notes on 28 items, each read back from `note` and `note_area`, then all 140 deleted the same way.
+
 ---
 
 ## Special Scenarios
