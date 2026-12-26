@@ -1689,6 +1689,69 @@
 <blockquote>
 <p><strong>Credit:</strong> <em>@mrwuss</em> — verified on production 26.1, October 2026, with SQL read-back (<a href="https://github.com/mrwuss/p21-api-documentation/issues/175">#175</a>).</p>
 </blockquote>
+<p><strong><code>LocationSuppliers.list[].LocCost</code> sets the cost for one location.</strong> It writes <code>inventory_supplier_x_loc.loc_cost</code>. The row for the supplier and location must already exist. Find it by <code>SupplierId</code> and <code>LocationId</code>, not by its position in the list:</p>
+<div class="code-tabs">
+  <div class="tab-buttons">
+    <button class="tab-btn active" data-lang="python">Python</button>
+    <button class="tab-btn" data-lang="csharp">C#</button>
+  </div>
+  <div class="tab-panel active" data-lang="python">
+<div class="highlight"><pre><span></span><code><span class="sd">&quot;&quot;&quot;Set the supplier cost for one location. httpx only.&quot;&quot;&quot;</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">quote</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">set_location_cost</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Client</span><span class="p">,</span> <span class="n">item_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">supplier_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">location_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">cost</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;client: base_url and the Authorization, Accept and Content-Type headers are already set.&quot;&quot;&quot;</span>
+    <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;/api/inventory/parts/</span><span class="si">{</span><span class="n">quote</span><span class="p">(</span><span class="n">item_id</span><span class="p">,</span><span class="w"> </span><span class="n">safe</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="n">props</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;extendedproperties&quot;</span><span class="p">:</span> <span class="s2">&quot;Locations,Suppliers,LocationSuppliers,UnitsOfMeasure&quot;</span><span class="p">}</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">props</span><span class="p">)</span>
+    <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+    <span class="n">item</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+    <span class="n">item</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;ExtendedDesc&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># not edited here; left out, P21 keeps the stored text</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">row</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">item</span><span class="p">[</span><span class="s2">&quot;LocationSuppliers&quot;</span><span class="p">][</span><span class="s2">&quot;list&quot;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;SupplierId&quot;</span><span class="p">])</span> <span class="o">==</span> <span class="n">supplier_id</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;LocationId&quot;</span><span class="p">])</span> <span class="o">==</span> <span class="n">location_id</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span><span class="si">}</span><span class="s2"> rows for supplier </span><span class="si">{</span><span class="n">supplier_id</span><span class="si">}</span><span class="s2"> at location </span><span class="si">{</span><span class="n">location_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">&quot;LocCost&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">cost</span>
+    <span class="n">client</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">item</span><span class="p">)</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+</code></pre></div>
+</div>
+  <div class="tab-panel" data-lang="csharp">
+<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="nn">System.Text</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">System.Text.Json.Nodes</span><span class="p">;</span>
+
+<span class="c1">// client: BaseAddress and the Authorization and Accept headers are already set.</span>
+<span class="k">static</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="nf">SetLocationCostAsync</span><span class="p">(</span><span class="n">HttpClient</span><span class="w"> </span><span class="n">client</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">itemId</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">supplierId</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">locationId</span><span class="p">,</span><span class="w"> </span><span class="kt">decimal</span><span class="w"> </span><span class="n">cost</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">$&quot;api/inventory/parts/{Uri.EscapeDataString(itemId)}&quot;</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">client</span><span class="p">.</span><span class="n">GetStringAsync</span><span class="p">(</span>
+<span class="w">        </span><span class="n">path</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;?extendedproperties=Locations,Suppliers,LocationSuppliers,UnitsOfMeasure&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JsonNode</span><span class="p">.</span><span class="n">Parse</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="o">!</span><span class="p">.</span><span class="n">AsObject</span><span class="p">();</span>
+<span class="w">    </span><span class="n">item</span><span class="p">.</span><span class="n">Remove</span><span class="p">(</span><span class="s">&quot;ExtendedDesc&quot;</span><span class="p">);</span><span class="w"> </span><span class="c1">// not edited here; left out, P21 keeps the stored text</span>
+<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">rows</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">item</span><span class="p">[</span><span class="s">&quot;LocationSuppliers&quot;</span><span class="p">]</span><span class="o">!</span><span class="p">[</span><span class="s">&quot;list&quot;</span><span class="p">]</span><span class="o">!</span><span class="p">.</span><span class="n">AsArray</span><span class="p">()</span>
+<span class="w">        </span><span class="p">.</span><span class="n">Where</span><span class="p">(</span><span class="n">r</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">r</span><span class="o">!</span><span class="p">[</span><span class="s">&quot;SupplierId&quot;</span><span class="p">]</span><span class="o">!</span><span class="p">.</span><span class="n">GetValue</span><span class="o">&lt;</span><span class="kt">decimal</span><span class="o">&gt;</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">supplierId</span>
+<span class="w">                 </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">r</span><span class="p">[</span><span class="s">&quot;LocationId&quot;</span><span class="p">]</span><span class="o">!</span><span class="p">.</span><span class="n">GetValue</span><span class="o">&lt;</span><span class="kt">decimal</span><span class="o">&gt;</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">locationId</span><span class="p">)</span>
+<span class="w">        </span><span class="p">.</span><span class="n">ToList</span><span class="p">();</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rows</span><span class="p">.</span><span class="n">Count</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="nf">InvalidOperationException</span><span class="p">(</span><span class="s">$&quot;{rows.Count} rows for supplier {supplierId} at location {locationId}&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">!</span><span class="p">[</span><span class="s">&quot;LocCost&quot;</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cost</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">StringContent</span><span class="p">(</span><span class="n">item</span><span class="p">.</span><span class="n">ToJsonString</span><span class="p">(),</span><span class="w"> </span><span class="n">Encoding</span><span class="p">.</span><span class="n">UTF8</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;application/json&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="n">client</span><span class="p">.</span><span class="n">PutAsync</span><span class="p">(</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">)).</span><span class="n">EnsureSuccessStatusCode</span><span class="p">();</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+<p>The write was verified from Python. The C# version compiles and passes the same offline check, and was not run against P21.</p>
+<p>A column-by-column comparison of <code>inv_mast</code>, <code>inv_loc</code>, <code>inventory_supplier</code> and <code>inventory_supplier_x_loc</code> before and after showed only the edited value and P21's own date and user stamps. One PUT can carry location groups, supplier costs, list prices and location costs together.</p>
+<p>PUTs for different items can run at the same time. Four at once saved 121 items a minute on a quiet test tenant, against 39 one at a time, with no lock errors. Each run was only 22 items, so measure your own tenant before you plan around those rates. Do not send two PUTs for the same item at once. Each carries the whole item, so the later one can put back a value the earlier one changed. That case was not tested.</p>
+<blockquote>
+<p><strong>Credit:</strong> <em>@mrwuss</em> — verified on a 26.1.6004.0 test tenant, December 2026, with SQL read-back (<a href="https://github.com/mrwuss/p21-api-documentation/issues/358">#358</a>).</p>
+</blockquote>
 <p><strong>Runnable example (<code>ListPrice</code> + <code>Stockable</code>):</strong> <a href="https://github.com/mrwuss/p21-api-documentation/blob/master/examples/python/recipes/inventory_update_list_price_stockable.py"><code>inventory_update_list_price_stockable.py</code></a> and <code>examples/csharp/Recipes/InventoryUpdateListPriceStockable.cs</code> (Recipes menu 28) GET the item with <code>extendedproperties=Locations,Suppliers,LocationSuppliers,UnitsOfMeasure</code>, change one supplier's <code>ListPrice</code> and one location's <code>Stockable</code> (<code>Y</code>/<code>N</code>) in that payload, PUT it back, and verify through both the REST GET and OData (<code>inventory_supplier.list_price</code>, <code>inv_loc.stockable</code>). They then PUT the original values back and verify the restore. The C# version parses the GET with dates left as strings, so the PUT sends them back unchanged. Python and C# examples run on play 26.1.5950.0, 2026-10-10, on a throwaway item: change and restore both read back exactly.</p>
 <p>This API is the recommended path for <code>inv_loc</code> modifications generally: the Interactive API's Item window keeps its location GL account fields (TABPAGE_24) <strong>read-only</strong>, so they cannot be edited there either.</p>
 <p>P21 validates changed values through business logic. For example, setting an invalid <code>ProductGroupId</code> returns:</p>
@@ -3603,6 +3666,33 @@
 </code></pre></div>
 
 <p>That help page is also where the XML request/response schemas come from, and it is per-tenant — prefer it over this table if the two ever disagree.</p>
+<p><strong><code>orderDate</code> picks the price page in force on that date.</strong> Send a future date to check a price page before it takes effect. The response names the page in <code>PricePageUid</code> and its rate in <code>CalcValue</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="err">POST /api/inventory/parts/prices?companyId=ACME&amp;customerId=10&amp;salesLocId=100&amp;orderDate=2027-01-04</span>
+</code></pre></div>
+
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>orderDate</code></th>
+<th><code>PricePageUid</code></th>
+<th><code>CalcValue</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2026-12-26</code></td>
+<td>the page that ends 2026-12-31</td>
+<td>that page's rate</td>
+</tr>
+<tr>
+<td><code>2027-01-04</code></td>
+<td>the page that starts 2027-01-01</td>
+<td>that page's rate</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>PricePageUid</code> is <code>0</code> when the matching page has nothing to price from.</strong> A page that reads the supplier's list price does not price an item whose supplier list price is zero. P21 returns HTTP 200, <code>PricePageUid: 0</code> and <code>CalcValue: 1</code>, and <code>UnitPrice</code> can be <code>0</code> or another nonzero price. Check <code>PricePageUid</code>, not only the price.</p>
+<p><em>(@mrwuss, 26.1.6004.0 test tenant, 2026-12-25, <a href="https://github.com/mrwuss/p21-api-documentation/issues/358">#358</a>.)</em></p>
 <p><strong>Request body</strong> — a JSON array or an XML <code>ArrayOfItemPriceInfo</code> of per-item objects. Verified minimum: <code>ItemId</code> + <code>SourceLocId</code>. Also accepted per item: <code>CustomerPartNo</code>, <code>UnitQuantity</code>, <code>UnitSize</code>, <code>UOM</code>, <code>PriceUom</code> (all optional — P21 defaults <code>UOM</code>/<code>PriceUom</code> to the item's base unit when omitted).</p>
 <p><strong>Response</strong> — a JSON array or an XML <code>ArrayOfItemPrice</code>, one entry per <strong>valid</strong> requested item, in the same shape as <a href="#verified-pricing-response">single-item pricing</a> (pricing <strong>and</strong> availability fields together).</p>
 <blockquote>

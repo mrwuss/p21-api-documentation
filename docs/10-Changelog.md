@@ -20,6 +20,7 @@ All notable changes to this documentation project are listed below, grouped by d
 
 ## 2026-12-25
 
+- **docs:** [Set a supplier's cost for one location](11-Inventory-REST-API.md#updating-a-suppliers-cost-supplierslistcost) with `LocCost`, and [price items as of a future date](11-Inventory-REST-API.md#batch-pricing) with `orderDate`. Also records why `PricePageUid` can be 0. Verified on test build `26.1.6004.0`. See [#358](https://github.com/mrwuss/p21-api-documentation/issues/358).
 - **docs:** [Change a landed cost rate](03-Transaction-API.md#landedcostdriver-service-changing-a-landed-cost-rate) with a keyed `LandedCostDriver` request. P21 copies the rate when a PO is created, so receipts on open POs keep the old rate. Verified on a 26.1 test tenant. Closes [#354](https://github.com/mrwuss/p21-api-documentation/issues/354).
 
 ## 2026-12-24
