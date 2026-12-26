@@ -778,7 +778,10 @@
 <li><a href="#what-each-operation-does">What each operation does</a></li>
 </ul>
 </li>
-<li><a href="#sales-order-entry-with-assembly-lines">Sales Order Entry with Assembly Lines</a></li>
+<li><a href="#sales-order-entry-with-assembly-lines">Sales Order Entry with Assembly Lines</a><ul>
+<li><a href="#prompts-that-order-entry-raises">Prompts that order entry raises</a></li>
+</ul>
+</li>
 <li><a href="#data-structures-reference">Data Structures Reference</a><ul>
 <li><a href="#result-object">Result Object</a></li>
 <li><a href="#messages">Messages</a></li>
@@ -7385,6 +7388,80 @@ GET /odataservice/odata/table/oe_line_notepad?$filter=order_no eq '1001237'</cod
 <li><strong>The window can open in quote mode</strong> — set <code>quote = OFF</code> first. See <a href="#set-quote-to-off-first-the-window-can-open-in-quote-mode">Set <code>quote</code> to <code>OFF</code> first</a>.</li>
 <li><strong>Front-counter invoice in the same save.</strong> <code>TABPAGE_1.order.fc_create_invoice = ON</code>, with <code>quote = OFF</code> on a stocked line, creates the pick ticket and the invoice in the order's own save. <em>(@mrwuss, play 26.1, October 2026, <a href="https://github.com/mrwuss/p21-api-documentation/issues/169">#169</a>.)</em></li>
 </ul>
+<h3 id="prompts-that-order-entry-raises">Prompts that order entry raises</h3>
+<p>Entering an order in the <code>Order</code> window can raise these prompts. Each one blocks the window: the call that raised it returns <code>Status: 3</code> with a <code>windowopened</code> event.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Raised by</th>
+<th>Window class and title</th>
+<th>It asks</th>
+<th>Buttons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requested_date</code> on <code>TABPAGE_1.order</code></td>
+<td><code>w_response_common</code>, "Order Processing"</td>
+<td>Which of the order's other dates to change. A form with five flags in <code>_dw_common</code>; on a new order <code>update_line_required</code> was <code>Y</code> and <code>update_hdr_expedite</code> was <code>N</code></td>
+<td><code>cb_ok</code>, <code>cb_cancel</code></td>
+</tr>
+<tr>
+<td><code>oe_order_item_id</code> on <code>TP_ITEMS.items</code>, for an assembly</td>
+<td><code>w_message</code>, "Epicor Prophet 21 - Startup"</td>
+<td><em>"Item … is defined as an assembly.  Proceed with processing as an assembly?"</em></td>
+<td><code>cb_1</code> Yes, <code>cb_2</code> No, <code>cb_3</code> Cancel</td>
+</tr>
+<tr>
+<td>The save (<code>PUT /v2/data</code>), for a customer over the credit limit</td>
+<td><code>w_message</code>, "Epicor Prophet 21 - Startup"</td>
+<td><em>"The customer has exceeded their credit limit.  Do you want to continue?"</em></td>
+<td><code>cb_1</code> Yes, <code>cb_2</code> No, <code>cb_3</code> (labelled "3")</td>
+</tr>
+</tbody>
+</table></div>
+<p>After <code>cb_1</code> on the credit limit prompt the save went through: the answer returned <code>Status: 1</code> with a <code>keygenerated</code> event that holds the new <code>order_no</code>. Send no second save.</p>
+<p><strong>The two <code>w_message</code> prompts have the same class, title and <code>cb_1</code>, so tell them apart by their text.</strong> <code>GET /v2/window</code> and <code>GET /v2/tools</code> do not return the text. It is in the HTTP 400 of any call that the open message blocks. Selecting the tab that is already open is a call that changes nothing:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">&quot;ErrorMessage&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Unable to process request on window {order window} since response window {popup} blocks it: w_message (Epicor Prophet 21 - Startup) - The customer has exceeded their credit limit.  Do you want to continue?.&quot;</span><span class="p">}</span>
+</code></pre></div>
+
+<p>Answer only the prompts you expect, and stop at any other. <code>cb_1</code> on an unknown message can accept something you did not intend. This fragment uses the repository's <a href="https://github.com/mrwuss/p21-api-documentation/blob/master/examples/python/common/interactive_session.py"><code>InteractiveSession</code></a> helper:</p>
+<div class="highlight"><pre><span></span><code><span class="n">ANSWERS</span> <span class="o">=</span> <span class="p">[</span>  <span class="c1"># window class, text it must contain, button</span>
+    <span class="p">(</span><span class="s2">&quot;w_response_common&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="s2">&quot;cb_ok&quot;</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">&quot;w_message&quot;</span><span class="p">,</span> <span class="s2">&quot;defined as an assembly&quot;</span><span class="p">,</span> <span class="s2">&quot;cb_1&quot;</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">&quot;w_message&quot;</span><span class="p">,</span> <span class="s2">&quot;exceeded their credit limit&quot;</span><span class="p">,</span> <span class="s2">&quot;cb_1&quot;</span><span class="p">),</span>
+<span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">prompt_text</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">order_window</span><span class="p">,</span> <span class="n">tab</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The text of an open w_message: the HTTP 400 of a call that the message blocks.&quot;&quot;&quot;</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">http</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">session</span><span class="o">.</span><span class="n">base</span><span class="si">}</span><span class="s2">/v2/tab&quot;</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;WindowId&quot;</span><span class="p">:</span> <span class="n">order_window</span><span class="p">,</span> <span class="s2">&quot;PageName&quot;</span><span class="p">:</span> <span class="n">tab</span><span class="p">})</span>
+    <span class="k">return</span> <span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;ErrorMessage&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">400</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">settle</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">order_window</span><span class="p">,</span> <span class="n">tab</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Answer the expected prompts in turn. Raise on any other, without an answer.&quot;&quot;&quot;</span>
+    <span class="k">while</span> <span class="n">status_code</span><span class="p">(</span><span class="n">result</span><span class="p">)</span> <span class="o">==</span> <span class="n">BLOCKED</span><span class="p">:</span>
+        <span class="n">popup</span> <span class="o">=</span> <span class="n">popup_ids</span><span class="p">(</span><span class="n">result</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">window_name</span><span class="p">(</span><span class="n">popup</span><span class="p">)</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">prompt_text</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">order_window</span><span class="p">,</span> <span class="n">tab</span><span class="p">)</span> <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">&quot;w_message&quot;</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">button</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">b</span> <span class="k">for</span> <span class="n">w</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">ANSWERS</span> <span class="k">if</span> <span class="n">w</span> <span class="o">==</span> <span class="n">name</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">text</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">button</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unexpected prompt, not answered: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">text</span><span class="p">[:</span><span class="mi">300</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">run_tool</span><span class="p">(</span><span class="n">popup</span><span class="p">,</span> <span class="n">button</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span>
+</code></pre></div>
+
+<p>Pass every result through it, with the tab that is open at that moment: <code>settle(session, session.save(window), window, "TP_ITEMS")</code>.</p>
+<blockquote>
+<p>Full runnable version of the order flow, in Python and C#: <a href="recipes/order-with-assembly.html">order-with-assembly</a></p>
+</blockquote>
+<p>Two refusals from the same tests, both without a prompt:</p>
+<ul>
+<li>The item is refused until the header is complete: <em>"Contact Id is required."</em>, <em>"Po No is required."</em></li>
+<li><code>po_cost</code> on the line was disabled for one of the items. The change returned HTTP 400 with <em>"Column is disabled: po_cost"</em>, and the order saved without it.</li>
+</ul>
+<p><em>Verified on a 26.1 test tenant, December 2026. Eight orders were entered, read back and cancelled; three of them met the credit limit prompt. The fragment above ran for the date and assembly prompts in a session that ended without a save.</em></p>
 <hr />
 <h2 id="data-structures-reference">Data Structures Reference</h2>
 <h3 id="result-object">Result Object</h3>
@@ -9102,7 +9179,10 @@ Row 5 selected → Detail shows row 4 (1 behind)
 <li><a href="#what-each-operation-does">What each operation does</a></li>
 </ul>
 </li>
-<li><a href="#sales-order-entry-with-assembly-lines">Sales Order Entry with Assembly Lines</a></li>
+<li><a href="#sales-order-entry-with-assembly-lines">Sales Order Entry with Assembly Lines</a><ul>
+<li><a href="#prompts-that-order-entry-raises">Prompts that order entry raises</a></li>
+</ul>
+</li>
 <li><a href="#data-structures-reference">Data Structures Reference</a><ul>
 <li><a href="#result-object">Result Object</a></li>
 <li><a href="#messages">Messages</a></li>
