@@ -20,6 +20,7 @@ All notable changes to this documentation project are listed below, grouped by d
 
 ## 2026-12-25
 
+- **docs:** [One change request per tab](09-Batch-Processing-Patterns.md#one-change-request-per-tab): measured time against one request per field on `SalesPricePage`, and child rows that get new keys on every save. Verified on a 26.1 test tenant. See [#356](https://github.com/mrwuss/p21-api-documentation/issues/356).
 - **docs:** [Adding many item notes](03-Transaction-API.md#adding-many-item-notes) through `/commands`: the dates to send, a defaulted `entry_date` that can be weeks old, deletion, the empty 204 on a refused value, and measured rates at 1 to 6 requests at once. Verified on a 26.1 test tenant. Closes [#356](https://github.com/mrwuss/p21-api-documentation/issues/356).
 - **docs:** [Change a landed cost rate](03-Transaction-API.md#landedcostdriver-service-changing-a-landed-cost-rate) with a keyed `LandedCostDriver` request. P21 copies the rate when a PO is created, so receipts on open POs keep the old rate. Verified on a 26.1 test tenant. Closes [#354](https://github.com/mrwuss/p21-api-documentation/issues/354).
 

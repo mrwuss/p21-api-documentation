@@ -272,6 +272,7 @@ Every task assumes you already have a token and (for Transaction/Interactive) th
 | Verify a save actually persisted | [04 § Verifying Writes](04-Interactive-API.md#verifying-writes-dont-trust-save-status-alone) |
 | PO notepad notes (header vs line) | [04 § PurchaseOrder Notepad Writes](04-Interactive-API.md#purchaseorder-notepad-writes-header-vs-line) |
 | Bulk/batch interactive work (session reuse, error recovery) | [09 Batch Processing Patterns](09-Batch-Processing-Patterns.md) |
+| Send **all of a tab's fields in one `/v2/change`**, and what it saves | [09 § One Change Request per Tab](09-Batch-Processing-Patterns.md#one-change-request-per-tab) |
 | Intermittent "Unexpected Response Window" in production | [07 Session Pool Troubleshooting](07-Session-Pool-Troubleshooting.md) |
 
 ## Production & manufacturing

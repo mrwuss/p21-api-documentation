@@ -695,6 +695,7 @@
 </li>
 <li><a href="#complete-batch-workflow-example">Complete Batch Workflow Example</a></li>
 <li><a href="#large-sales-orders-split-at-about-100-lines">Large Sales Orders: Split at About 100 Lines</a></li>
+<li><a href="#one-change-request-per-tab">One Change Request per Tab</a></li>
 <li><a href="#performance-summary">Performance Summary</a></li>
 <li><a href="#related">Related</a></li>
 </ul>
@@ -6112,6 +6113,39 @@ class above:</p>
 <p><strong>Re-measured here, small orders only</strong> (play 26.1.5950.0, 2026-10-10, client wall-clock time per <code>Order</code> POST): one new order of 10 lines took 0.73 s per line and one of 60 lines 0.68 s per line; appending 10-line batches to one order as it grew from 1 to 41 lines took 0.77–0.89 s per line. That matches the 1–100 row of the table above and shows no growth below 100 lines. The growth toward 900 lines, the thousand-line timing and the production repeat were not re-measured. Cancelling took 5.0 s for the 10-line order and 8.7 s for the 60-line order. Two multi-row appends in this run failed with <em>"Item ID … has been saved; therefore, the Item ID cannot be edited"</em> although every item in the batch was new to the order; the cause was not isolated, so read the live lines back after every append.</p>
 </blockquote>
 <hr />
+<h2 id="one-change-request-per-tab">One Change Request per Tab</h2>
+<p><code>PUT /v2/change</code> takes a <code>List</code>, so all of a tab's fields can go in one request. On <code>SalesPricePage</code> this gives the same record as one request per field, but it saves less time than the drop in calls suggests: P21 still runs each field's own processing.</p>
+<p>Measured on a 26.1 test tenant, December 2026, by copying existing price pages. Field entry only, the same 22 pages entered both ways and not saved:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Calls per page</th>
+<th>Seconds per page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One request per field</td>
+<td>21.5</td>
+<td>0.47</td>
+</tr>
+<tr>
+<td>One request per tab</td>
+<td>5.0</td>
+<td>0.35</td>
+</tr>
+</tbody>
+</table></div>
+<p>A separate run saved 43 copies, 23 per field and 20 per tab. Every copy matched its source on the page and its child tables, apart from the values the run set on purpose, row keys and audit stamps. The whole job (create, link to books, set dates, read back) ran at about 24 and 27 pages a minute with one session. Those two groups were different pages, so treat that pair as approximate.</p>
+<p><strong>Rules:</strong></p>
+<ol>
+<li>Keep the fields in the order the window needs. The list is applied in order (see <a href="08-SalesPricePage-Codes.html#field-order-requirements">Field Order Requirements</a>).</li>
+<li>If the request is refused, close the window without saving. The list <a href="14-Breaking-Changes.html#6-batched-v2change-is-not-atomic-it-is-sequential-and-fail-fast">stops at the first refusal and is not atomic</a>, so earlier fields are already entered.</li>
+<li>Read the saved record back and compare every field.</li>
+</ol>
+<p><strong>Child keys change on save.</strong> Saving an existing page rebuilds some of its child rows with new key values, even when their contents do not change. Compare child rows by content, and do not store their keys.</p>
+<hr />
 <h2 id="performance-summary">Performance Summary</h2>
 <p>Measured from production use creating and managing 700+ price pages:</p>
 <div class="table-wrap"><table>
@@ -6220,6 +6254,7 @@ class above:</p>
 </li>
 <li><a href="#complete-batch-workflow-example">Complete Batch Workflow Example</a></li>
 <li><a href="#large-sales-orders-split-at-about-100-lines">Large Sales Orders: Split at About 100 Lines</a></li>
+<li><a href="#one-change-request-per-tab">One Change Request per Tab</a></li>
 <li><a href="#performance-summary">Performance Summary</a></li>
 <li><a href="#related">Related</a></li>
 </ul>

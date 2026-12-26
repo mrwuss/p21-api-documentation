@@ -790,6 +790,7 @@
 <hr />
 <h2 id="2026-12-25">2026-12-25</h2>
 <ul>
+<li><strong>docs:</strong> <a href="09-Batch-Processing-Patterns.html#one-change-request-per-tab">One change request per tab</a>: measured time against one request per field on <code>SalesPricePage</code>, and child rows that get new keys on every save. Verified on a 26.1 test tenant. See <a href="https://github.com/mrwuss/p21-api-documentation/issues/356">#356</a>.</li>
 <li><strong>docs:</strong> <a href="03-Transaction-API.html#adding-many-item-notes">Adding many item notes</a> through <code>/commands</code>: the dates to send, a defaulted <code>entry_date</code> that can be weeks old, deletion, the empty 204 on a refused value, and measured rates at 1 to 6 requests at once. Verified on a 26.1 test tenant. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/356">#356</a>.</li>
 <li><strong>docs:</strong> <a href="03-Transaction-API.html#landedcostdriver-service-changing-a-landed-cost-rate">Change a landed cost rate</a> with a keyed <code>LandedCostDriver</code> request. P21 copies the rate when a PO is created, so receipts on open POs keep the old rate. Verified on a 26.1 test tenant. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/354">#354</a>.</li>
 </ul>
