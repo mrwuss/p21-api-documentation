@@ -1153,7 +1153,7 @@
 </tr>
 <tr>
 <td>Write an <strong>item / customer / supplier note</strong></td>
-<td><a href="03-Transaction-API.html#request-shape">03 § Commands Endpoint</a> — one stateless POST · or <a href="04-Interactive-API.html#standalone-notepad-windows-itemcustomersupplier">04 § Standalone Notepad Windows</a>, where the mandatory area picker is <code>cb_selectall</code> via <code>/tools</code></td>
+<td><a href="03-Transaction-API.html#request-shape">03 § Commands Endpoint</a> — one stateless POST · or <a href="04-Interactive-API.html#standalone-notepad-windows-itemcustomersupplier">04 § Standalone Notepad Windows</a>, where the mandatory area picker is <code>cb_selectall</code> via <code>/tools</code>, or <code>cb_select</code> once per area</td>
 </tr>
 <tr>
 <td>Call a <strong>commands-only</strong> service (notepads, reverse payment, slab adjustment)</td>
@@ -1459,6 +1459,11 @@
 <td><strong>Turn on Job/Contract Pricing</strong> for a customer — <code>Column is disabled: job_pricing</code> (<code>use_vendor_contracts_flag</code> first)</td>
 <td>—</td>
 <td><a href="03-Transaction-API.html#customer-service-turning-on-jobcontract-pricing">03 § Customer Service — Turning On Job/Contract Pricing</a></td>
+</tr>
+<tr>
+<td><strong>Change a customer's terms</strong> (every ship-to takes the new terms; open orders keep theirs)</td>
+<td>—</td>
+<td><a href="03-Transaction-API.html#customer-service-changing-a-customers-terms">03 § Customer Service — Changing a Customer's Terms</a></td>
 </tr>
 <tr>
 <td><strong>Remove a rep from a customer's grid</strong> (no <code>delete_flag</code> — it's <code>row_status_flag: "Delete"</code>)</td>

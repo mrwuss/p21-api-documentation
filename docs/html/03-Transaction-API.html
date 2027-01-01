@@ -772,6 +772,7 @@
 <li><a href="#vendor-service-creating-a-vendor-and-its-supplier">Vendor Service — Creating a Vendor (and Its Supplier)</a></li>
 <li><a href="#rma-service-orders-the-order-service-refuses">RMA Service — Orders the Order Service Refuses</a></li>
 <li><a href="#customer-service-turning-on-jobcontract-pricing">Customer Service — Turning On Job/Contract Pricing</a></li>
+<li><a href="#customer-service-changing-a-customers-terms">Customer Service — Changing a Customer's Terms</a></li>
 <li><a href="#customer-service-removing-a-salesrep-grid-row">Customer Service — Removing a Salesrep Grid Row</a></li>
 <li><a href="#shipto-service-creating-a-ship-to">ShipTo Service — Creating a Ship-To</a></li>
 <li><a href="#salesrep-service-editing-a-reps-name-and-email">Salesrep Service — Editing a Rep's Name and Email</a></li>
@@ -2599,6 +2600,7 @@ Transaction 1: SHIP_TOS.ship_tos: Error processing data element: ship_tos : Inva
 <p><code>3</code> and <code>4</code> are real but unmapped: <code>4</code> with a <code>DatawindowName</code> returns <code>Status: 2</code> (Failure), while <code>3</code> with any argument shape — and <code>4</code> with none — returns <strong>HTTP 204</strong>. <code>7</code>, <code>8</code>, and <code>10</code>+ return an <strong>empty HTTP 500</strong>, the not-implemented signature seen elsewhere on 26.1.</p>
 <blockquote>
 <p><strong>A <code>204</code> empties the entire response, not just that step.</strong> One unrecognised action mid-batch and you get a zero-length body — no <code>Results</code> array, no per-step statuses, nothing to inspect about the steps that <em>did</em> run. Parse defensively: check for a body before calling <code>.json()</code>, and treat a 204 as "the batch told you nothing", not as success. <code>DetailLevel</code> was <code>0</code>/<code>1</code>/<code>2</code> across these probes with no observable difference; its effect is undocumented.</p>
+<p><strong>Pick one note area per batch, or all of them.</strong> On <code>CustomerNotepad</code>, one <code>cb_select</code> works and so does <code>cb_selectall</code>. A second <code>cb_select</code> in the same batch returns an empty 204. Selecting several rows before one <code>cb_select</code> saves only the last row selected. For several chosen areas, use the <a href="04-Interactive-API.html#standalone-notepad-windows-itemcustomersupplier">Interactive notepad window</a>. Verified on a 26.1 test tenant, 2027-01-01.</p>
 <p><strong>This is the sanctioned path for notepads.</strong> Verified end-to-end on 26.1 (August 2026): the payload above wrote an item note — including satisfying the mandatory <strong>drag-and-drop area selector</strong> via <code>Action 5</code> (select a row in <code>tp_17_dw_dragdrop</code>) then <code>Action 9</code> (<code>cb_select</code>) — returned <code>savesucceeded</code>, and the row was confirmed in the <code>note</code> table. See <a href="#limitations">Limitations</a> for how this relates to the <code>/transaction</code> endpoint's refusal of the same services.</p>
 </blockquote>
 <hr />
@@ -8711,6 +8713,67 @@ DataElement: order, Column: order_no
 <blockquote>
 <p>Verified on play 26.1.5950.0, 2026-10-17, on new test customers: the one-transaction create above, the same two edits on a customer created with the defaults, and the Interactive <code>Customer</code> window. Each saved <code>job_pricing = Y</code> and read back <code>use_vendor_contracts_flag = N</code>. The edits in the reverse order failed with <code>Column is disabled: job_pricing</code>.</p>
 </blockquote>
+<h3 id="customer-service-changing-a-customers-terms">Customer Service — Changing a Customer's Terms</h3>
+<p>Send <code>terms_id</code> on the <code>Customer</code> header. <strong>P21 writes the same terms to every ship-to of that customer</strong>, including a ship-to that had terms of its own. Read the ship-tos first if any of them should stay different.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Customer&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;UseCodeValues&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;Transactions&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">    </span><span class="nt">&quot;Status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;New&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;DataElements&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">      </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TABPAGE_1.tp_1_dw_1&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;Type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Form&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;Keys&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">      </span><span class="nt">&quot;Rows&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">        </span><span class="nt">&quot;Edits&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;company_id&quot;</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ACME&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;customer_id&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;100198&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;Name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;terms_id&quot;</span><span class="p">,</span><span class="w">    </span><span class="nt">&quot;Value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;30&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">],</span>
+<span class="w">        </span><span class="nt">&quot;RelativeDateEdits&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">      </span><span class="p">}]</span>
+<span class="w">    </span><span class="p">}]</span>
+<span class="w">  </span><span class="p">}]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><code>UseCodeValues: true</code> takes the stored <code>terms_id</code> code.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Record</th>
+<th>After the save</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>customer.terms_id</code></td>
+<td>New terms</td>
+</tr>
+<tr>
+<td><code>ship_to.terms_id</code>, every ship-to of the customer</td>
+<td>New terms, even where the ship-to had different terms</td>
+</tr>
+<tr>
+<td><code>ship_to.last_maintained_by</code> and <code>date_last_modified</code></td>
+<td>Changed only on the ship-to whose ID equals the customer ID. The other ship-tos keep their old stamps, so these columns do not show the change</td>
+</tr>
+<tr>
+<td><code>oe_hdr.terms</code> on open orders</td>
+<td>Unchanged</td>
+</tr>
+</tbody>
+</table></div>
+<p>To change one ship-to only, send <code>terms_id</code> on the <code>ShipTo</code> service (<code>TABPAGE_1.shiptomain</code>, with <code>company_id</code> and <code>address_id</code>). If you need both, change the customer first and the ship-to second.</p>
+<p>Read both tables back:</p>
+<div class="highlight"><pre><span></span><code><span class="err">GET {base}/odataservice/odata/table/customer?$filter=customer_id eq {customer_id}&amp;$select=customer_id,terms_id</span>
+<span class="err">GET {base}/odataservice/odata/table/ship_to?$filter=customer_id eq {customer_id}&amp;$select=ship_to_id,terms_id</span>
+</code></pre></div>
+
+<p>To record why the terms changed, add a customer note. See <a href="04-Interactive-API.html#standalone-notepad-windows-itemcustomersupplier">Standalone Notepad Windows</a>.</p>
+<blockquote>
+<p>Verified on a 26.1 test tenant, 2027-01-01, on a customer with five ship-tos and 47 open orders: the customer change in both directions, a <code>ShipTo</code> change to different terms, and a second customer change that replaced them. Results were read from the database, not through the OData requests above.</p>
+</blockquote>
 <h3 id="customer-service-removing-a-salesrep-grid-row">Customer Service — Removing a Salesrep Grid Row</h3>
 <p>The <code>Customer</code> service's <code>CUSTOMERSALESREP.customersalesrep</code> grid (List, key <code>salesrep_id</code>, business object <code>customer_salesrep</code>) has <strong>no <code>delete_flag</code></strong>. Sending one fails the whole transaction:</p>
 <div class="highlight"><pre><span></span><code>General Exception: Invalid column name: delete_flag
@@ -11737,6 +11800,7 @@ WHERE menu_name LIKE 'm[_]%';</code></p>
 <li><a href="#vendor-service-creating-a-vendor-and-its-supplier">Vendor Service — Creating a Vendor (and Its Supplier)</a></li>
 <li><a href="#rma-service-orders-the-order-service-refuses">RMA Service — Orders the Order Service Refuses</a></li>
 <li><a href="#customer-service-turning-on-jobcontract-pricing">Customer Service — Turning On Job/Contract Pricing</a></li>
+<li><a href="#customer-service-changing-a-customers-terms">Customer Service — Changing a Customer's Terms</a></li>
 <li><a href="#customer-service-removing-a-salesrep-grid-row">Customer Service — Removing a Salesrep Grid Row</a></li>
 <li><a href="#shipto-service-creating-a-ship-to">ShipTo Service — Creating a Ship-To</a></li>
 <li><a href="#salesrep-service-editing-a-reps-name-and-email">Salesrep Service — Editing a Rep's Name and Email</a></li>

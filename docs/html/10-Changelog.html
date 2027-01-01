@@ -666,6 +666,7 @@
         <div class="toc">
 <ul>
 <li><a href="#p21-breaking-change-alerts">⚠ P21 Breaking-Change Alerts</a></li>
+<li><a href="#2027-01-01">2027-01-01</a></li>
 <li><a href="#2026-12-25">2026-12-25</a></li>
 <li><a href="#2026-12-24">2026-12-24</a></li>
 <li><a href="#2026-12-19">2026-12-19</a></li>
@@ -788,6 +789,10 @@
 </ul>
 </blockquote>
 <hr />
+<h2 id="2027-01-01">2027-01-01</h2>
+<ul>
+<li><strong>docs:</strong> <a href="03-Transaction-API.html#customer-service-changing-a-customers-terms">Change a customer's terms</a> through the <code>Customer</code> service. P21 also writes the terms to every ship-to, including one with different terms, and leaves open orders alone. <a href="04-Interactive-API.html#standalone-notepad-windows-itemcustomersupplier">Customer note areas</a> can be picked one at a time through the Interactive API; a <code>/commands</code> batch takes one pick. Verified on a 26.1 test tenant. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/362">#362</a>.</li>
+</ul>
 <h2 id="2026-12-25">2026-12-25</h2>
 <ul>
 <li><strong>docs:</strong> <a href="03-Transaction-API.html#landedcostdriver-service-changing-a-landed-cost-rate">Change a landed cost rate</a> with a keyed <code>LandedCostDriver</code> request. P21 copies the rate when a PO is created, so receipts on open POs keep the old rate. Verified on a 26.1 test tenant. Closes <a href="https://github.com/mrwuss/p21-api-documentation/issues/354">#354</a>.</li>
@@ -1872,6 +1877,7 @@
             <div class="toc">
 <ul>
 <li><a href="#p21-breaking-change-alerts">⚠ P21 Breaking-Change Alerts</a></li>
+<li><a href="#2027-01-01">2027-01-01</a></li>
 <li><a href="#2026-12-25">2026-12-25</a></li>
 <li><a href="#2026-12-24">2026-12-24</a></li>
 <li><a href="#2026-12-19">2026-12-19</a></li>

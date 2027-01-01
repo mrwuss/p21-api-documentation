@@ -18,6 +18,10 @@ All notable changes to this documentation project are listed below, grouped by d
 
 ---
 
+## 2027-01-01
+
+- **docs:** [Change a customer's terms](03-Transaction-API.md#customer-service-changing-a-customers-terms) through the `Customer` service. P21 also writes the terms to every ship-to, including one with different terms, and leaves open orders alone. [Customer note areas](04-Interactive-API.md#standalone-notepad-windows-itemcustomersupplier) can be picked one at a time through the Interactive API; a `/commands` batch takes one pick. Verified on a 26.1 test tenant. Closes [#362](https://github.com/mrwuss/p21-api-documentation/issues/362).
+
 ## 2026-12-25
 
 - **docs:** [Change a landed cost rate](03-Transaction-API.md#landedcostdriver-service-changing-a-landed-cost-rate) with a keyed `LandedCostDriver` request. P21 copies the rate when a PO is created, so receipts on open POs keep the old rate. Verified on a 26.1 test tenant. Closes [#354](https://github.com/mrwuss/p21-api-documentation/issues/354).
