@@ -1233,6 +1233,8 @@ Verified against a 26.1 tenant (August 2026) by running each value and reading t
 
 > **A `204` empties the entire response, not just that step.** One unrecognised action mid-batch and you get a zero-length body — no `Results` array, no per-step statuses, nothing to inspect about the steps that *did* run. Parse defensively: check for a body before calling `.json()`, and treat a 204 as "the batch told you nothing", not as success. `DetailLevel` was `0`/`1`/`2` across these probes with no observable difference; its effect is undocumented.
 
+> **Pick one note area per batch, or all of them.** On `CustomerNotepad`, one `cb_select` works and so does `cb_selectall`. A second `cb_select` in the same batch returns an empty 204. Selecting several rows before one `cb_select` saves only the last row selected. For several chosen areas, use the [Interactive notepad window](04-Interactive-API.md#standalone-notepad-windows-itemcustomersupplier). Verified on a 26.1 test tenant, 2027-01-01.
+
 > **This is the sanctioned path for notepads.** Verified end-to-end on 26.1 (August 2026): the payload above wrote an item note — including satisfying the mandatory **drag-and-drop area selector** via `Action 5` (select a row in `tp_17_dw_dragdrop`) then `Action 9` (`cb_select`) — returned `savesucceeded`, and the row was confirmed in the `note` table. See [Limitations](#limitations) for how this relates to the `/transaction` endpoint's refusal of the same services.
 
 ---
@@ -6533,6 +6535,55 @@ GET {base}/odataservice/odata/table/customer?$filter=customer_id eq {customer_id
 ```
 
 > Verified on play 26.1.5950.0, 2026-10-17, on new test customers: the one-transaction create above, the same two edits on a customer created with the defaults, and the Interactive `Customer` window. Each saved `job_pricing = Y` and read back `use_vendor_contracts_flag = N`. The edits in the reverse order failed with `Column is disabled: job_pricing`.
+
+### Customer Service — Changing a Customer's Terms
+
+Send `terms_id` on the `Customer` header. **P21 writes the same terms to every ship-to of that customer**, including a ship-to that had terms of its own. Read the ship-tos first if any of them should stay different.
+
+```json
+{
+  "Name": "Customer",
+  "UseCodeValues": true,
+  "Transactions": [{
+    "Status": "New",
+    "DataElements": [{
+      "Name": "TABPAGE_1.tp_1_dw_1",
+      "Type": "Form",
+      "Keys": [],
+      "Rows": [{
+        "Edits": [
+          { "Name": "company_id",  "Value": "ACME" },
+          { "Name": "customer_id", "Value": "100198" },
+          { "Name": "terms_id",    "Value": "30" }
+        ],
+        "RelativeDateEdits": []
+      }]
+    }]
+  }]
+}
+```
+
+`UseCodeValues: true` takes the stored `terms_id` code.
+
+| Record | After the save |
+|---|---|
+| `customer.terms_id` | New terms |
+| `ship_to.terms_id`, every ship-to of the customer | New terms, even where the ship-to had different terms |
+| `ship_to.last_maintained_by` and `date_last_modified` | Changed only on the ship-to whose ID equals the customer ID. The other ship-tos keep their old stamps, so these columns do not show the change |
+| `oe_hdr.terms` on open orders | Unchanged |
+
+To change one ship-to only, send `terms_id` on the `ShipTo` service (`TABPAGE_1.shiptomain`, with `company_id` and `address_id`). If you need both, change the customer first and the ship-to second.
+
+Read both tables back:
+
+```http
+GET {base}/odataservice/odata/table/customer?$filter=customer_id eq {customer_id}&$select=customer_id,terms_id
+GET {base}/odataservice/odata/table/ship_to?$filter=customer_id eq {customer_id}&$select=ship_to_id,terms_id
+```
+
+To record why the terms changed, add a customer note. See [Standalone Notepad Windows](04-Interactive-API.md#standalone-notepad-windows-itemcustomersupplier).
+
+> Verified on a 26.1 test tenant, 2027-01-01, on a customer with five ship-tos and 47 open orders: the customer change in both directions, a `ShipTo` change to different terms, and a second customer change that replaced them. Results were read from the database, not through the OData requests above.
 
 ### Customer Service — Removing a Salesrep Grid Row
 

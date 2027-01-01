@@ -5062,7 +5062,7 @@ Verified end-to-end on `ItemNotepad` (26.1, August 2026; note confirmed in the `
 
 1. Open `{"ServiceName": "ItemNotepad"}` (session with `ResponseWindowHandlingEnabled: true`).
 2. Fill the header on `TabName: "TABPAGE_1"`, `DatawindowName: "tp_1_dw_1"` — `inv_mast_item_id`, `topic`, `note` (plus `mandatory`, activation/expiration dates as needed).
-3. Select the areas tab (`PageName: "TABPAGE_17"`) and run **`cb_selectall`** (`POST /v2/tools`) — this selects **every** area the note can display in. To pick a single area, select its row in the Available Areas grid (`tp_17_dw_dragdrop`) first and run `cb_select` (not separately verified).
+3. Select the areas tab (`PageName: "TABPAGE_17"`) and run **`cb_selectall`** (`POST /v2/tools`) — this selects **every** area the note can display in. To pick chosen areas, select a row in the Available Areas grid (`tp_17_dw_dragdrop`), run `cb_select`, and repeat for each area. A picked area leaves the grid and the rows below it move up, so read the grid again before each pick. After several picks, `GET /v2/data` lists only one row for the Selected Areas grid (`tp_17_dw_17`); its `TotalRows` is the correct count. Verified with three areas on `CustomerNotepad` on a 26.1 test tenant, 2027-01-01, and read back from `note_area`.
 4. Save (`PUT /v2/data`, bare window-GUID body) — `savesucceeded`.
 
 `CustomerNotepad` / `SupplierNotepad` / `VendorNotepad` publish the identical element shape (header form + `TABPAGE_17` area pair) and the same tools; only the header key field differs (`customer_id` / `supplier_id` / `vendor_id`; `CustomerNotepad` also takes `company_id`). The save's `savesucceeded` event carries the new note's ID as `__note_id`.
